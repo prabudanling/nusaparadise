@@ -2,67 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, Volume2, VolumeX, ChevronDown } from "lucide-react";
+import { Play, ChevronDown } from "lucide-react";
 import { YouTubeEmbed } from "@next/third-parties/google";
 import {
   VIDEO_HERO,
   getYouTubeThumbnail,
 } from "@/data/video-hero";
-
-// ============================================================
-// YouTube Player API Types
-// ============================================================
-interface YTPlayer {
-  playVideo: () => void;
-  pauseVideo: () => void;
-  mute: () => void;
-  unMute: () => void;
-  isMuted: () => boolean;
-  setVolume: (vol: number) => void;
-  getPlayerState: () => number;
-  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
-  getCurrentTime: () => number;
-}
-
-interface YTPlayerEvent {
-  target: YTPlayer;
-  data: number;
-}
-
-declare global {
-  interface Window {
-    YT: {
-      Player: new (
-        elementOrId: string | HTMLElement,
-        config: {
-          videoId?: string;
-          playerVars?: Record<string, string | number>;
-          events?: {
-            onReady?: (event: { target: YTPlayer }) => void;
-            onStateChange?: (event: YTPlayerEvent) => void;
-            onError?: (event: YTPlayerEvent) => void;
-          };
-        }
-      ) => YTPlayer;
-      PlayerState: {
-        PLAYING: number;
-        PAUSED: number;
-        ENDED: number;
-        BUFFERING: number;
-        CUED: number;
-        UNSTARTED: number;
-      };
-    };
-    onYouTubeIframeAPIReady: (() => void) | undefined;
-  }
-}
-
-// YT PlayerState constants (in case API hasn't loaded yet)
-const YT_PLAYING = 1;
-const YT_PAUSED = 2;
-const YT_ENDED = 0;
-const YT_BUFFERING = 3;
-const YT_UNSTARTED = -1;
 
 // ============================================================
 // Floating Particles
@@ -93,68 +38,18 @@ function FloatingParticles() {
 }
 
 // ============================================================
-// Load YouTube IFrame API — returns a promise that resolves
-// when window.YT.Player is available
-// ============================================================
-let ytApiPromise: Promise<void> | null = null;
-
-function loadYTApi(): Promise<void> {
-  if (ytApiPromise) return ytApiPromise;
-
-  ytApiPromise = new Promise((resolve) => {
-    // Already loaded?
-    if (window.YT?.Player) {
-      resolve();
-      return;
-    }
-
-    // Save existing callback
-    const prevCb = window.onYouTubeIframeAPIReady;
-
-    window.onYouTubeIframeAPIReady = () => {
-      if (prevCb) prevCb();
-      resolve();
-    };
-
-    // Inject script if not present
-    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-      const s = document.createElement("script");
-      s.src = "https://www.youtube.com/iframe_api";
-      s.async = true;
-      document.head.appendChild(s);
-    }
-  });
-
-  return ytApiPromise;
-}
-
-// ============================================================
 // YouTube Background Video
-//
-// Uses @next/third-parties/google YouTubeEmbed for Web Vitals
-// + YouTube IFrame Player API for reliable autoplay control
-//
-// Strategy:
-//   1. YouTubeEmbed renders <lite-youtube> (fast LCP)
-//   2. On mount → auto-activate lite-youtube
-//   3. After iframe appears → load YT API & attach YT.Player
-//   4. YT.Player gives full control: play/pause/mute/loop/seek
-//   5. Heartbeat + visibility change → auto-restart if paused
-//   6. Mobile: CONTAIN (full frame), Desktop: COVER (cinematic)
+// Uses @next/third-parties/google YouTubeEmbed
+// Simple: just auto-activate lite-youtube, nothing else
 // ============================================================
 function YouTubeBackground() {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<YTPlayer | null>(null);
-  const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const activatedRef = useRef(false);
-  const playerAttachedRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
-  const [showPlayBtn, setShowPlayBtn] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
 
-  // ---- Responsive ----
+  // Responsive
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
     check();
@@ -162,13 +57,12 @@ function YouTubeBackground() {
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  // ---- Step 1: Auto-activate lite-youtube after mount ----
+  // Auto-activate lite-youtube after mount — this triggers iframe + autoplay
   useEffect(() => {
-    let cancelled = false;
     let attempts = 0;
 
     const tryActivate = (): boolean => {
-      if (cancelled || activatedRef.current) return true;
+      if (activatedRef.current) return true;
 
       const liteEl = wrapperRef.current?.querySelector("lite-youtube") as
         | (HTMLElement & { activate?: () => void })
@@ -177,231 +71,48 @@ function YouTubeBackground() {
       if (liteEl && typeof liteEl.activate === "function") {
         liteEl.activate();
         activatedRef.current = true;
+        setIsPlaying(true);
         return true;
       }
       return false;
     };
 
     // Try immediately
-    if (tryActivate()) {
-      // activated right away
-    } else {
-      // Poll every 200ms up to 20 attempts (4 seconds)
-      const interval = setInterval(() => {
-        attempts++;
-        if (tryActivate() || attempts >= 20) {
-          clearInterval(interval);
-        }
-      }, 200);
+    if (tryActivate()) return;
 
-      // Also use customElements.whenDefined
-      if (typeof customElements !== "undefined") {
-        customElements.whenDefined("lite-youtube").then(() => {
-          if (!cancelled) tryActivate();
-        });
-      }
-
-      return () => {
-        cancelled = true;
+    // Poll every 300ms for up to ~6 seconds (20 attempts)
+    const interval = setInterval(() => {
+      attempts++;
+      if (tryActivate() || attempts >= 20) {
         clearInterval(interval);
-      };
+      }
+    }, 300);
+
+    // Also use customElements.whenDefined for instant activation
+    if (typeof customElements !== "undefined") {
+      customElements.whenDefined("lite-youtube").then(() => {
+        tryActivate();
+      });
     }
+
+    return () => clearInterval(interval);
   }, []);
 
-  // ---- Step 2: After activation, wait for iframe, attach YT.Player ----
-  useEffect(() => {
-    let cancelled = false;
-
-    const tryAttachPlayer = async () => {
-      if (cancelled || playerAttachedRef.current) return;
-
-      // Wait for iframe to appear
-      const iframe = wrapperRef.current?.querySelector("iframe");
-      if (!iframe) return;
-
-      // Load YT IFrame API
-      try {
-        await loadYTApi();
-      } catch {
-        return;
-      }
-
-      if (cancelled || playerAttachedRef.current) return;
-
-      // Attach YT.Player to the EXISTING iframe (not creating a new one)
-      try {
-        const player = new window.YT.Player(iframe, {
-          events: {
-            onReady: (event: { target: YTPlayer }) => {
-              // Force mute + play on ready
-              event.target.mute();
-              event.target.playVideo();
-              playerRef.current = event.target;
-              playerAttachedRef.current = true;
-              setIsPlaying(true);
-              setShowPlayBtn(false);
-            },
-            onStateChange: (event: YTPlayerEvent) => {
-              const state = event.data;
-
-              if (state === YT_PLAYING) {
-                setIsPlaying(true);
-                setShowPlayBtn(false);
-              } else if (state === YT_PAUSED) {
-                // Auto-restart: video paused unexpectedly → play again
-                setIsPlaying(false);
-                setTimeout(() => {
-                  if (playerRef.current && !cancelled) {
-                    try {
-                      playerRef.current.playVideo();
-                    } catch {
-                      // ignore
-                    }
-                  }
-                }, 500);
-              } else if (state === YT_ENDED) {
-                // Loop: seek to start and play
-                setIsPlaying(false);
-                setTimeout(() => {
-                  if (playerRef.current && !cancelled) {
-                    try {
-                      playerRef.current.seekTo(0, true);
-                      playerRef.current.playVideo();
-                    } catch {
-                      // ignore
-                    }
-                  }
-                }, 200);
-              } else if (state === YT_BUFFERING) {
-                // Buffering is fine, just note it
-              }
-            },
-            onError: (event: YTPlayerEvent) => {
-              console.warn("YT Player error:", event.data);
-              // Retry play after error
-              setTimeout(() => {
-                if (playerRef.current && !cancelled) {
-                  try {
-                    playerRef.current.mute();
-                    playerRef.current.playVideo();
-                  } catch {
-                    // ignore
-                  }
-                }
-              }, 3000);
-            },
-          },
-        });
-
-        // Store ref as backup (onReady will set it properly)
-        if (!playerRef.current) {
-          playerRef.current = player;
-        }
-      } catch (err) {
-        console.warn("Failed to attach YT Player:", err);
-      }
-    };
-
-    // Poll for iframe after activation
-    const pollInterval = setInterval(() => {
-      if (cancelled || playerAttachedRef.current) {
-        clearInterval(pollInterval);
-        return;
-      }
-      tryAttachPlayer();
-    }, 500);
-
-    // Stop polling after 20 seconds
-    setTimeout(() => clearInterval(pollInterval), 20000);
-
-    return () => {
-      cancelled = true;
-      clearInterval(pollInterval);
-    };
-  }, []);
-
-  // ---- Step 3: Heartbeat — ensure video keeps playing ----
-  useEffect(() => {
-    heartbeatRef.current = setInterval(() => {
-      if (!playerRef.current) return;
-      try {
-        const state = playerRef.current.getPlayerState();
-        // If not playing and not buffering, restart
-        if (state !== YT_PLAYING && state !== YT_BUFFERING) {
-          playerRef.current.mute();
-          playerRef.current.playVideo();
-        }
-      } catch {
-        // player not ready
-      }
-    }, 5000); // Check every 5 seconds
-
-    return () => {
-      if (heartbeatRef.current) clearInterval(heartbeatRef.current);
-    };
-  }, []);
-
-  // ---- Step 4: Visibility change — re-play when tab becomes visible ----
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible" && playerRef.current) {
-        try {
-          const state = playerRef.current.getPlayerState();
-          if (state !== YT_PLAYING && state !== YT_BUFFERING) {
-            playerRef.current.mute();
-            playerRef.current.playVideo();
-          }
-        } catch {
-          // ignore
-        }
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, []);
-
-  // ---- Controls ----
-  const toggleMute = () => {
-    if (playerRef.current) {
-      try {
-        if (isMuted) {
-          playerRef.current.unMute();
-          playerRef.current.setVolume(30);
-        } else {
-          playerRef.current.mute();
-        }
-      } catch {
-        // ignore
-      }
-    }
-    setIsMuted(!isMuted);
-  };
-
+  // Manual play fallback
   const handlePlayClick = () => {
-    // Try activating lite-youtube first
     const liteEl = wrapperRef.current?.querySelector("lite-youtube") as
       | (HTMLElement & { activate?: () => void })
       | null;
-    if (liteEl && typeof liteEl.activate === "function" && !activatedRef.current) {
+    if (liteEl && typeof liteEl.activate === "function") {
       liteEl.activate();
       activatedRef.current = true;
+      setIsPlaying(true);
     }
-    // Then try YT Player
-    if (playerRef.current) {
-      try {
-        playerRef.current.mute();
-        playerRef.current.playVideo();
-      } catch {
-        // ignore
-      }
-    }
-    setShowPlayBtn(false);
   };
 
   const thumbnailUrl = getYouTubeThumbnail(VIDEO_HERO.videoId);
 
-  // YouTube params for YouTubeEmbed
+  // YouTube params — autoplay always forced by lite-youtube, playsinline always forced
   const ytParams = [
     "mute=1",
     "loop=1",
@@ -414,7 +125,7 @@ function YouTubeBackground() {
 
   return (
     <div ref={wrapperRef} className="absolute inset-0 overflow-hidden">
-      {/* Poster thumbnail — shown while video loads */}
+      {/* Poster thumbnail */}
       <div
         className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 z-[2] ${
           isPlaying ? "opacity-0" : "opacity-100"
@@ -422,7 +133,7 @@ function YouTubeBackground() {
         style={{ backgroundImage: `url(${thumbnailUrl})` }}
       />
 
-      {/* YouTubeEmbed wrapper — responsive positioning */}
+      {/* YouTubeEmbed wrapper */}
       <div
         className={`absolute z-[1] ${
           isMobile ? "inset-x-0 top-1/2 -translate-y-1/2" : "inset-0"
@@ -516,7 +227,7 @@ function YouTubeBackground() {
         </>
       )}
 
-      {/* Cinematic animated border glow — mobile only */}
+      {/* Mobile border glow */}
       {isMobile && isPlaying && (
         <div className="absolute inset-0 z-[6] pointer-events-none">
           <div
@@ -530,9 +241,9 @@ function YouTubeBackground() {
         </div>
       )}
 
-      {/* Play button overlay — shown until video starts playing */}
+      {/* Play button — only if not yet activated */}
       <AnimatePresence>
-        {showPlayBtn && (
+        {!isPlaying && (
           <motion.button
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -554,16 +265,6 @@ function YouTubeBackground() {
           </motion.button>
         )}
       </AnimatePresence>
-
-      {/* Sound toggle */}
-      {!showPlayBtn && (
-        <button
-          onClick={toggleMute}
-          className="absolute top-4 right-4 z-[25] w-9 h-9 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 flex items-center justify-center transition-all duration-300 hover:bg-black/50 hover:border-white/20 cursor-pointer"
-        >
-          {isMuted ? <VolumeX className="size-4 text-white/70" /> : <Volume2 className="size-4 text-white/70" />}
-        </button>
-      )}
     </div>
   );
 }
