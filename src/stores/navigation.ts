@@ -41,6 +41,13 @@ export type ModalId =
   | "nusago-arvr"
   | "nusago-nft"
   | "nusago-investasi"
+  // Mengapa MESITA
+  | "kenapa-koperasi"
+  | "kenapa-ai"
+  | "kenapa-blockchain"
+  | "kenapa-metaverse"
+  | "kenapa-nft"
+  | "kenapa-carbon"
   // Lainnya
   | "semua-berita"
   | "laporan-lengkap"

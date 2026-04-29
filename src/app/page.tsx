@@ -4,6 +4,7 @@ import TopBar from "@/components/nusaparadise/TopBar";
 import VideoHeroSlider from "@/components/nusaparadise/VideoHeroSlider";
 import HeroPeradaban from "@/components/nusaparadise/HeroPeradaban";
 import SectionNusaGo from "@/components/nusaparadise/sections/SectionNusaGo";
+import SectionKenapaMESITA from "@/components/nusaparadise/sections/SectionKenapaMESITA";
 import SectionWisata from "@/components/nusaparadise/sections/SectionWisata";
 import SectionInvestasi from "@/components/nusaparadise/sections/SectionInvestasi";
 import SectionEkosistem from "@/components/nusaparadise/sections/SectionEkosistem";
@@ -51,6 +52,7 @@ function Footer() {
               {[
                 { label: "Eksplorasi Wisata Syurga", id: "wisata" },
                 { label: "NusaGo Platform", id: "nusago" },
+                { label: "Mengapa Bergabung MESITA", id: "kenapa-mesita" },
                 { label: "Kampung Modal", id: "investasi" },
                 { label: "Ekosistem Pariwisata", id: "ekosistem-pariwisata" },
                 { label: "Standar & Sertifikasi", id: "sertifikasi" },
@@ -81,6 +83,7 @@ function Footer() {
                 "PHRI — Hotel & Restoran",
                 "HPI — Pemandu Wisata",
                 "Kemenparekraf RI",
+                "JP3 Pay — Dompet Digital",
               ].map((org) => (
                 <span key={org} className="text-[11px] text-slate-500">{org}</span>
               ))}
@@ -112,7 +115,7 @@ function Footer() {
       <div className="border-t border-slate-100">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span className="text-[10px] text-slate-400">© 2025 NusaParadise.id — Hak Cipta Dilindungi Undang-Undang Republik Indonesia</span>
+            <span className="text-[10px] text-slate-400">© 2026 NusaParadise.id — Hak Cipta Dilindungi Undang-Undang Republik Indonesia</span>
             <div className="flex items-center gap-4">
               {["Kemenparekraf", "ASITA", "PHRI", "HPI"].map((org) => (
                 <button
@@ -156,6 +159,7 @@ export default function Home() {
         <VideoHeroSlider />
         <HeroPeradaban />
         <SectionNusaGo />
+        <SectionKenapaMESITA />
         <SectionWisata />
         <SectionInvestasi />
         <SectionEkosistem />

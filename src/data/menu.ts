@@ -1,6 +1,6 @@
 // ============================================================
 // NusaParadise.id — Sitemap & Menu Configuration
-// 6 Menu Utama dengan Sub-Items Lengkap
+// 8 Menu Utama dengan Sub-Items Lengkap
 // ============================================================
 
 import {
@@ -30,6 +30,11 @@ import {
   ScanEye,
   Gem,
   Landmark,
+  Crown,
+  Sparkles,
+  Lock,
+  Coins,
+  Globe,
   type LucideIcon,
 } from "lucide-react";
 
@@ -289,7 +294,62 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 7. MARKAS KOMANDO (KONTAK)
+  // 7. MENGAPA BERGABUNG MESITA — 10 SUPER KEUNGGULAN
+  // ----------------------------------------------------------
+  {
+    id: "kenapa-mesita",
+    label: "Mengapa MESITA",
+    description: "10 keunggulan super yang belum dimiliki asosiasi wisata manapun di Indonesia — mesin kemakmuran digital untuk anggota",
+    icon: Crown,
+    accentColor: "emerald",
+    subItems: [
+      {
+        id: "kenapa-koperasi",
+        label: "Koperasi Digital Pertama",
+        description: "SHU harian otomatis via blockchain — transparansi total, pembagian real-time tanpa campur tangan manusia",
+        icon: Landmark,
+        badge: "Revolutionary",
+      },
+      {
+        id: "kenapa-ai",
+        label: "AI Business Matching",
+        description: "Mesin AI mencarikan partner bisnis, investor, dan buyer — akurasi 91%+, 24/7 tanpa henti",
+        icon: BrainCircuit,
+        badge: "AI",
+      },
+      {
+        id: "kenapa-blockchain",
+        label: "Profit Sharing Blockchain",
+        description: "Smart contract otomatisasi bagi hasil — zero human intervention, zero korupsi, 100% transparan",
+        icon: Lock,
+        badge: "Web3",
+      },
+      {
+        id: "kenapa-metaverse",
+        label: "Metaverse Business Center",
+        description: "Kantor virtual global 24/7 — trade show, pitching, kontrak digital tanpa batas geografis",
+        icon: Globe,
+        badge: "Virtual",
+      },
+      {
+        id: "kenapa-nft",
+        label: "NFT Membership",
+        description: "Keanggotaan bernilai investasi — tradeable, appreciating, dengan profit share 5-10% dan diskon 20% seumur hidup",
+        icon: Gem,
+        badge: "NFT",
+      },
+      {
+        id: "kenapa-carbon",
+        label: "Carbon Credit Revenue",
+        description: "Menjaga alam = menghasilkan uang — sertifikat karbon dari konservasi hutan dan mangrove",
+        icon: Leaf,
+        badge: "Green",
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // 8. MARKAS KOMANDO (KONTAK)
   // ----------------------------------------------------------
   {
     id: "kontak",

@@ -49,6 +49,12 @@ const MODAL_TITLES: Record<string, string> = {
   "nusago-arvr": "AR & VR Experience — NusaGo",
   "nusago-nft": "NFT & Metaverse Resort — NusaGo",
   "nusago-investasi": "Portal Investasi Global — NusaGo",
+  "kenapa-koperasi": "Koperasi Digital Pertama — MESITA",
+  "kenapa-ai": "AI Business Matching — MESITA",
+  "kenapa-blockchain": "Profit Sharing Blockchain — MESITA",
+  "kenapa-metaverse": "Metaverse Business Center — MESITA",
+  "kenapa-nft": "NFT Membership — MESITA",
+  "kenapa-carbon": "Carbon Credit Revenue — MESITA",
   "semua-berita": "Semua Berita",
   "laporan-lengkap": "Laporan Kinerja Lengkap 2025",
   "laporan-esg": "Laporan ESG 2025",
@@ -95,6 +101,13 @@ function ModalContent({ id, onClose }: { id: ModalId; onClose: () => void }) {
   if (id === "nusago-arvr") return <ModalSyurgaBiru onClose={onClose} />;
   if (id === "nusago-nft") return <ModalInvestFnB onClose={onClose} />;
   if (id === "nusago-investasi") return <ModalInvestInfra onClose={onClose} />;
+  // Mengapa MESITA — alias ke gabung anggota with context
+  if (id === "kenapa-koperasi") return <ModalGabungAnggota onClose={onClose} />;
+  if (id === "kenapa-ai") return <ModalDashboardROI onClose={onClose} />;
+  if (id === "kenapa-blockchain") return <ModalGabungAnggota onClose={onClose} />;
+  if (id === "kenapa-metaverse") return <ModalSyurgaBiru onClose={onClose} />;
+  if (id === "kenapa-nft") return <ModalInvestFnB onClose={onClose} />;
+  if (id === "kenapa-carbon") return <ModalEsgKarbon onClose={onClose} />;
   // Video Vision
   if (id === "video-vision") return <ModalVideoVision onClose={onClose} />;
 
