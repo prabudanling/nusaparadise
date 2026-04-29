@@ -1,35 +1,88 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Play, Volume2, VolumeX } from "lucide-react";
+import { Play } from "lucide-react";
 import {
   VIDEO_HERO,
-  buildYouTubeEmbedUrl,
   getYouTubeThumbnail,
 } from "@/data/video-hero";
 
 // ============================================================
-// YouTube Background Video — Full Bleed, Mobile-Perfect
-// Strategy:
-//   Desktop: YouTube iframe with precision scaling (HD quality)
-//   Mobile:  YouTube iframe with mobile-optimized sizing +
-//            Poster thumbnail fallback while loading / iOS tap-to-play
+// YouTube IFrame Player API Types
 // ============================================================
+interface YTPlayerEvent {
+  target: YTPlayer;
+  data: number;
+}
 
+interface YTPlayer {
+  playVideo: () => void;
+  pauseVideo: () => void;
+  mute: () => void;
+  unMute: () => void;
+  isMuted: () => boolean;
+  setVolume: (vol: number) => void;
+  getVolume: () => number;
+  destroy: () => void;
+  getPlayerState: () => number;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+}
+
+declare global {
+  interface Window {
+    YT: {
+      Player: new (
+        elementId: string,
+        config: {
+          videoId: string;
+          playerVars?: Record<string, string | number>;
+          events?: {
+            onReady?: (event: YTPlayerEvent) => void;
+            onStateChange?: (event: YTPlayerEvent) => void;
+            onError?: (event: YTPlayerEvent) => void;
+          };
+        }
+      ) => YTPlayer;
+      PlayerState: {
+        PLAYING: number;
+        PAUSED: number;
+        ENDED: number;
+        BUFFERING: number;
+        CUED: number;
+        UNSTARTED: number;
+      };
+    };
+    onYouTubeIframeAPIReady: () => void;
+  }
+}
+
+// ============================================================
+// YouTube Background Video — Full Bleed, Mobile-Perfect
+// Uses YouTube IFrame Player API for reliable autoplay control
+// ============================================================
 function YouTubeBackground() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<YTPlayer | null>(null);
+  const playerContainerRef = useRef<HTMLDivElement>(null);
+  const playerCreatedRef = useRef(false);
+  const apiLoadAttemptRef = useRef(0);
+
+  // Use refs for state values that are read inside callbacks
+  // to avoid re-creating the player when state changes
+  const isLoadedRef = useRef(false);
+  const isPlayingRef = useRef(false);
+  const autoplayBlockedRef = useRef(false);
+
   const [iframeStyle, setIframeStyle] = useState<React.CSSProperties>({});
   const [isLoaded, setIsLoaded] = useState(false);
-  const [hasPlayed, setHasPlayed] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
-  // Detect iOS/Safari on initial render — no effect needed
-  const [needsTapToPlay] = useState(() => {
-    if (typeof navigator === "undefined") return false;
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-    return isIOS || isSafari;
-  });
+  // Sync refs with state
+  useEffect(() => { isLoadedRef.current = isLoaded; }, [isLoaded]);
+  useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
+  useEffect(() => { autoplayBlockedRef.current = autoplayBlocked; }, [autoplayBlocked]);
 
   // Calculate iframe size to cover viewport (object-cover behavior)
   useEffect(() => {
@@ -39,6 +92,7 @@ function YouTubeBackground() {
       const cw = el.clientWidth;
       const ch = el.clientHeight;
 
+      // 16:9 aspect ratio
       const VW = 16;
       const VH = 9;
 
@@ -46,7 +100,6 @@ function YouTubeBackground() {
       const coverScale = Math.max(cw / VW, ch / VH);
 
       // Quality hint: larger iframe = YouTube serves higher res
-      // Mobile gets moderate quality for faster loading
       const isMobile = cw < 768;
       const QUALITY_HINT_PX = isMobile ? Math.max(1280, cw * 1.5) : 2560;
       const qualityScale = QUALITY_HINT_PX / VW;
@@ -72,60 +125,159 @@ function YouTubeBackground() {
     return () => window.removeEventListener("resize", calc);
   }, []);
 
-  const embedUrl = buildYouTubeEmbedUrl(VIDEO_HERO.videoId);
-  const thumbnailUrl = getYouTubeThumbnail(VIDEO_HERO.videoId);
+  // Create YouTube Player using IFrame API
+  const createPlayer = useCallback(() => {
+    if (!playerContainerRef.current || playerCreatedRef.current) return;
+    playerCreatedRef.current = true;
 
-  const handleTapPlay = () => {
-    setHasPlayed(true);
+    const playerEl = document.createElement("div");
+    playerEl.id = "yt-hero-player-" + Date.now();
+    playerContainerRef.current.innerHTML = "";
+    playerContainerRef.current.appendChild(playerEl);
+
+    const player = new window.YT.Player(playerEl.id, {
+      videoId: VIDEO_HERO.videoId,
+      playerVars: {
+        autoplay: 1,
+        mute: 1,
+        controls: 0,
+        showinfo: 0,
+        rel: 0,
+        modestbranding: 1,
+        iv_load_policy: 3,
+        fs: 0,
+        disablekb: 1,
+        playlist: VIDEO_HERO.videoId,
+        loop: 1,
+        playsinline: 1,
+        origin: window.location.origin,
+      },
+      events: {
+        onReady: (event: YTPlayerEvent) => {
+          // Force mute + play when ready — this is the key to reliable autoplay
+          event.target.mute();
+          event.target.playVideo();
+          setIsLoaded(true);
+        },
+        onStateChange: (event: YTPlayerEvent) => {
+          const state = event.data;
+          if (state === window.YT.PlayerState.PLAYING) {
+            setIsPlaying(true);
+            setAutoplayBlocked(false);
+          } else if (state === window.YT.PlayerState.PAUSED) {
+            setIsPlaying(false);
+          } else if (state === window.YT.PlayerState.ENDED) {
+            // Loop: restart video
+            event.target.seekTo(0, true);
+            event.target.playVideo();
+          } else if (
+            state === window.YT.PlayerState.UNSTARTED &&
+            isLoadedRef.current &&
+            !isPlayingRef.current
+          ) {
+            // Autoplay might be blocked by browser
+            setAutoplayBlocked(true);
+          }
+        },
+        onError: (event: YTPlayerEvent) => {
+          console.warn("YouTube Player Error code:", event.data);
+          // Retry once on error
+          if (apiLoadAttemptRef.current < 2) {
+            apiLoadAttemptRef.current++;
+            setTimeout(() => {
+              if (playerRef.current) {
+                playerRef.current.mute();
+                playerRef.current.playVideo();
+              }
+            }, 2000);
+          }
+        },
+      },
+    });
+
+    playerRef.current = player;
+  }, []);
+
+  // Load YouTube IFrame API script
+  useEffect(() => {
+    // Check if API is already loaded
+    if (window.YT && window.YT.Player) {
+      createPlayer();
+      return;
+    }
+
+    // Set up callback for when API loads
+    const previousCallback = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (previousCallback) previousCallback();
+      createPlayer();
+    };
+
+    // Load the script if not already present
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {
+          // ignore
+        }
+        playerRef.current = null;
+      }
+      playerCreatedRef.current = false;
+    };
+  }, [createPlayer]);
+
+  // Handle user clicking play (for autoplay-blocked browsers)
+  const handlePlayClick = () => {
+    if (playerRef.current) {
+      playerRef.current.mute();
+      playerRef.current.playVideo();
+    }
+    setAutoplayBlocked(false);
   };
+
+  const thumbnailUrl = getYouTubeThumbnail(VIDEO_HERO.videoId);
 
   return (
     <div ref={containerRef} className="absolute inset-0">
-      {/* Poster thumbnail — shown while iframe loads or on iOS before tap */}
+      {/* Poster thumbnail — shown while video loads */}
       <div
-        className={cn(
-          "absolute inset-0 bg-cover bg-center transition-opacity duration-1000",
-          isLoaded && !needsTapToPlay ? "opacity-0" : "opacity-100"
-        )}
+        className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ${
+          isLoaded && isPlaying ? "opacity-0" : "opacity-100"
+        }`}
         style={{ backgroundImage: `url(${thumbnailUrl})` }}
       />
 
-      {/* YouTube iframe */}
-      {(hasPlayed || !needsTapToPlay) && (
-        <iframe
-          src={embedUrl}
-          title="NusaParadise Video"
-          style={iframeStyle}
-          className={cn(
-            "transition-opacity duration-1000",
-            isLoaded ? "opacity-100" : "opacity-0"
-          )}
-          allow="autoplay; encrypted-media"
-          allowFullScreen
-          playsInline
-          onLoad={() => setIsLoaded(true)}
-        />
-      )}
+      {/* YouTube Player Container — sized by JS to cover viewport */}
+      <div
+        ref={playerContainerRef}
+        className="absolute inset-0"
+        style={iframeStyle}
+      />
 
-      {/* iOS / Safari tap-to-play overlay */}
-      {needsTapToPlay && !hasPlayed && (
+      {/* Autoplay blocked overlay — play button */}
+      {autoplayBlocked && (
         <button
-          onClick={handleTapPlay}
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-300 active:scale-95"
+          onClick={handlePlayClick}
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-300 active:scale-95 cursor-pointer"
         >
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center mb-4 shadow-2xl">
             <Play className="size-7 sm:size-8 text-white ml-1" fill="white" />
           </div>
-          <span className="text-sm font-semibold text-white/80">Tap untuk putar video</span>
+          <span className="text-sm font-semibold text-white/80">
+            Tap untuk putar video
+          </span>
         </button>
       )}
     </div>
   );
-}
-
-// Simple cn utility (avoid import issues)
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(" ");
 }
 
 // ============================================================
@@ -209,6 +361,7 @@ function ScrollHint() {
 // ============================================================
 // VIDEO HERO — Main Export
 // Single YouTube video, full viewport, mobile-optimized
+// Uses YouTube IFrame Player API for reliable autoplay
 // ============================================================
 export default function VideoHeroSlider() {
   return (

@@ -44,7 +44,9 @@ export function buildYouTubeEmbedUrl(videoId: string): string {
     playlist: videoId,
     loop: "1",
     playsinline: "1",
-    enablejsapi: "0",
+    enablejsapi: "1",
+    origin: typeof window !== "undefined" ? window.location.origin : "",
+    widgetid: "1",
   });
 
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
