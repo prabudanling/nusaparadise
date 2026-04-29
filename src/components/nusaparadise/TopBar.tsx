@@ -86,40 +86,40 @@ function PenghitungSHU({ isOverVideo }: { isOverVideo: boolean }) {
     <div className={cn(
       "rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-5 border transition-colors duration-500",
       isOverVideo
-        ? "bg-white/10 backdrop-blur-md border-white/15"
-        : "bg-blue-50/80 border-blue-100"
+        ? "bg-white/[0.08] backdrop-blur-xl border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
+        : "bg-gradient-to-r from-blue-50 to-cyan-50/50 border-blue-200/60 shadow-sm"
     )}>
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1.5">
-          <div className="w-2 h-2 rounded-full bg-blue-500 counter-active" />
-          <span className={cn("text-[10px] sm:text-xs uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-white/60" : "text-slate-500")}>
+          <div className={cn("w-2 h-2 rounded-full counter-active transition-colors duration-500", isOverVideo ? "bg-cyan-400" : "bg-blue-500")} />
+          <span className={cn("text-[10px] sm:text-xs uppercase tracking-wider font-semibold transition-colors duration-500", isOverVideo ? "text-cyan-300/80" : "text-blue-500")}>
             Total SHU Desa
           </span>
         </div>
-        <span className={cn("font-mono text-sm sm:text-lg font-bold tabular-nums transition-colors duration-500", isOverVideo ? "text-white" : "text-blue-600")}>
+        <span className={cn("font-mono text-sm sm:text-lg font-bold tabular-nums transition-colors duration-500", isOverVideo ? "text-white" : "text-blue-700")}>
           {formatSHU(animatedSHU)}
         </span>
       </div>
 
-      <div className={cn("hidden sm:block w-px h-5 transition-colors duration-500", isOverVideo ? "bg-white/15" : "bg-blue-100")} />
-      <div className={cn("sm:hidden w-full h-px transition-colors duration-500", isOverVideo ? "bg-white/15" : "bg-blue-100")} />
+      <div className={cn("hidden sm:block w-px h-5 transition-colors duration-500", isOverVideo ? "bg-white/20" : "bg-blue-200")} />
+      <div className={cn("sm:hidden w-full h-px transition-colors duration-500", isOverVideo ? "bg-white/20" : "bg-blue-200")} />
 
       <div className="flex items-center gap-4 sm:gap-5">
         <div className="flex flex-col">
-          <span className={cn("text-[10px] uppercase tracking-wider transition-colors duration-500", isOverVideo ? "text-white/50" : "text-slate-500")}>Desa Aktif</span>
-          <span className={cn("font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-500", isOverVideo ? "text-white/90" : "text-slate-800")}>
+          <span className={cn("text-[10px] uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-slate-300" : "text-slate-500")}>Desa Aktif</span>
+          <span className={cn("font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-500", isOverVideo ? "text-white" : "text-slate-800")}>
             {agregat.desaAktif.toLocaleString("id-ID")}
           </span>
         </div>
         <div className="flex flex-col">
-          <span className={cn("text-[10px] uppercase tracking-wider transition-colors duration-500", isOverVideo ? "text-white/50" : "text-slate-500")}>Transaksi</span>
-          <span className={cn("font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-500", isOverVideo ? "text-white/90" : "text-slate-800")}>
+          <span className={cn("text-[10px] uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-slate-300" : "text-slate-500")}>Transaksi</span>
+          <span className={cn("font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-500", isOverVideo ? "text-white" : "text-slate-800")}>
             {agregat.transaksiHariIni.toLocaleString("id-ID")}
           </span>
         </div>
         <div className="flex flex-col">
-          <span className={cn("text-[10px] uppercase tracking-wider transition-colors duration-500", isOverVideo ? "text-white/50" : "text-slate-500")}>Pertumbuhan</span>
-          <span className="font-mono text-xs sm:text-sm font-semibold text-emerald-400 tabular-nums">
+          <span className={cn("text-[10px] uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-slate-300" : "text-slate-500")}>Pertumbuhan</span>
+          <span className={cn("font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-500", isOverVideo ? "text-emerald-400" : "text-emerald-600")}>
             +{agregat.pertumbuhanPersen}%
           </span>
         </div>
@@ -156,10 +156,10 @@ function MegaMenuItem({
           "flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200",
           isActive
             ? isOverVideo
-              ? "text-blue-300 bg-white/20"
-              : "text-blue-700 bg-blue-50"
+              ? "text-cyan-300 bg-white/[0.15] shadow-sm shadow-black/10"
+              : "text-blue-700 bg-blue-50 shadow-sm shadow-blue-100"
             : isOverVideo
-              ? "text-white/70 hover:text-white hover:bg-white/10"
+              ? "text-slate-200 hover:text-white hover:bg-white/[0.12]"
               : "text-slate-600 hover:text-blue-600 hover:bg-blue-50/50"
         )}
       >
@@ -435,8 +435,8 @@ export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) =
         <div className={cn(
           "absolute inset-0 transition-all duration-500",
           isOverVideo
-            ? "bg-black/10 backdrop-blur-md border-b border-white/10"
-            : "bg-white/85 backdrop-blur-xl border-b border-slate-200/80"
+            ? "bg-gradient-to-r from-slate-900/90 via-blue-950/85 to-slate-900/90 backdrop-blur-xl border-b border-white/[0.08]"
+            : "bg-white/95 backdrop-blur-xl border-b border-blue-200/60 shadow-sm shadow-blue-100/30"
         )} />
         <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-2.5 py-3">
@@ -444,7 +444,7 @@ export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) =
             <div className="flex items-center justify-between gap-4">
               {/* Logo */}
               <div className="flex items-center gap-2.5 shrink-0">
-                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shadow-lg transition-all duration-500", isOverVideo ? "bg-gradient-to-br from-cyan-500 to-blue-600 shadow-cyan-500/30" : "bg-gradient-to-br from-blue-500 to-blue-700 shadow-blue-500/20")}>
                   <span className="text-white font-bold text-sm">NP</span>
                 </div>
                 <div className="flex flex-col">
@@ -452,11 +452,11 @@ export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) =
                     "text-sm sm:text-base font-bold tracking-tight transition-colors duration-500",
                     isOverVideo ? "text-white" : "text-slate-900"
                   )}>
-                    NusaParadise<span className={cn("transition-colors duration-500", isOverVideo ? "text-blue-300" : "text-blue-600")}>.id</span>
+                    NusaParadise<span className={cn("transition-colors duration-500", isOverVideo ? "text-cyan-400" : "text-blue-600")}>.id</span>
                   </span>
                   <span className={cn(
                     "text-[10px] hidden sm:block leading-tight transition-colors duration-500",
-                    isOverVideo ? "text-white/60" : "text-slate-500"
+                    isOverVideo ? "text-slate-300" : "text-slate-500"
                   )}>
                     Portal Wisata Peradaban Terbesar di Dunia
                   </span>
@@ -484,9 +484,9 @@ export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) =
               {/* CTA + Mobile Toggle */}
               <div className="flex items-center gap-2 shrink-0">
                 <button onClick={() => openModal("gabung-ekosistem-cta")} className={cn(
-                  "hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors shadow-sm",
+                  "hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-300 shadow-sm",
                   isOverVideo
-                    ? "bg-white/20 text-white border border-white/20 hover:bg-white/30 backdrop-blur-md"
+                    ? "bg-cyan-500 text-white hover:bg-cyan-400 shadow-cyan-500/30 hover:shadow-cyan-400/40"
                     : "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-500/20"
                 )}>
                   <span>Gabung Ekosistem</span>
@@ -494,10 +494,10 @@ export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) =
                 <button
                   onClick={() => setMobileOpen(true)}
                   className={cn(
-                    "lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                    "lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300",
                     isOverVideo
-                      ? "border border-white/20 bg-white/10 text-white hover:bg-white/20 backdrop-blur-md"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      ? "border border-white/20 bg-white/[0.1] text-white hover:bg-white/[0.18] backdrop-blur-md"
+                      : "border border-blue-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-600"
                   )}
                 >
                   <Menu className="size-4" />
