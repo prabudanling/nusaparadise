@@ -12,6 +12,7 @@ import SectionEkosistem from "@/components/nusaparadise/sections/SectionEkosiste
 import SectionSertifikasi from "@/components/nusaparadise/sections/SectionSertifikasi";
 import SectionMedia from "@/components/nusaparadise/sections/SectionMedia";
 import SectionKontak from "@/components/nusaparadise/sections/SectionKontak";
+import SectionPimpinan from "@/components/nusaparadise/sections/SectionPimpinan";
 import MasterModal from "@/components/nusaparadise/MasterModal";
 import { Mail, MapPin, Phone, Globe } from "lucide-react";
 import { useNavigation } from "@/stores/navigation";
@@ -59,6 +60,7 @@ function Footer() {
                 { label: "Standar & Sertifikasi", id: "sertifikasi" },
                 { label: "Indeks & Media", id: "media" },
                 { label: "Markas Komando", id: "kontak" },
+                { label: "Struktur Pimpinan", id: "pimpinan" },
               ].map((item) => (
                 <a
                   key={item.id}
@@ -168,6 +170,7 @@ export default function Home() {
         <SectionSertifikasi />
         <SectionMedia />
         <SectionKontak />
+        <SectionPimpinan />
       </main>
       <Footer />
       <MasterModal />

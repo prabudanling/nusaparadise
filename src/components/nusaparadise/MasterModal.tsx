@@ -17,6 +17,8 @@ import { ModalChseHalal, ModalPerijinan, ModalBintang5, ModalLaporanTahunan, Mod
 // Destinasi Detail & Video Vision
 import { ModalDestinasiDetail } from "./modals/ModalDestinasiDetail";
 import { ModalVideoVision } from "./modals/ModalVideoVision";
+// Pimpinan
+import { ModalDPP, ModalDPW, ModalDPC, ModalPAC } from "./modals/ModalPimpinan";
 
 const MODAL_TITLES: Record<string, string> = {
 
@@ -55,6 +57,11 @@ const MODAL_TITLES: Record<string, string> = {
   "kenapa-metaverse": "Metaverse Business Center — MESITA",
   "kenapa-nft": "NFT Membership — MESITA",
   "kenapa-carbon": "Carbon Credit Revenue — MESITA",
+  // Pimpinan
+  "dpp-mesita": "DPP MESITA — Dewan Pimpinan Pusat",
+  "dpw-mesita": "DPW MESITA — Dewan Pimpinan Wilayah",
+  "dpc-mesita": "DPC MESITA — Dewan Pimpinan Cabang",
+  "pac-mesita": "PAC MESITA — Pengurus Anak Cabang",
   "semua-berita": "Semua Berita",
   "laporan-lengkap": "Laporan Kinerja Lengkap 2025",
   "laporan-esg": "Laporan ESG 2025",
@@ -110,6 +117,11 @@ function ModalContent({ id, onClose }: { id: ModalId; onClose: () => void }) {
   if (id === "kenapa-carbon") return <ModalEsgKarbon onClose={onClose} />;
   // Video Vision
   if (id === "video-vision") return <ModalVideoVision onClose={onClose} />;
+  // Pimpinan
+  if (id === "dpp-mesita") return <ModalDPP onClose={onClose} />;
+  if (id === "dpw-mesita") return <ModalDPW onClose={onClose} />;
+  if (id === "dpc-mesita") return <ModalDPC onClose={onClose} />;
+  if (id === "pac-mesita") return <ModalPAC onClose={onClose} />;
 
   // Default fallback
   return (

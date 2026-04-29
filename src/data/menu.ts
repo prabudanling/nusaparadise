@@ -35,6 +35,9 @@ import {
   Lock,
   Coins,
   Globe,
+  Building2,
+  MapPin,
+  Network,
   type LucideIcon,
 } from "lucide-react";
 
@@ -58,7 +61,7 @@ export interface MenuUtama {
 }
 
 // ============================================================
-// DATA 6 MENU UTAMA
+// DATA 9 MENU UTAMA
 // ============================================================
 
 export const MENU_UTAMA: MenuUtama[] = [
@@ -349,7 +352,48 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 8. MARKAS KOMANDO (KONTAK)
+  // 8. PIMPINAN — STRUKTUR ORGANISASI MESITA
+  // ----------------------------------------------------------
+  {
+    id: "pimpinan",
+    label: "Pimpinan",
+    description: "Struktur organisasi MESITA dari tingkat pusat hingga anak cabang — kedaulatan kepemimpinan pariwisata peradaban",
+    icon: Building2,
+    accentColor: "blue",
+    subItems: [
+      {
+        id: "dpp-mesita",
+        label: "DPP MESITA",
+        description: "Dewan Pimpinan Pusat — pucuk komando strategis nasional, pengatur kebijakan ekosistem pariwisata peradaban",
+        icon: Landmark,
+        badge: "Pusat",
+      },
+      {
+        id: "dpw-mesita",
+        label: "DPW MESITA",
+        description: "Dewan Pimpinan Wilayah — 38 provinsi, komando operasional tingkat provinsi dan koordinasi antar kabupaten",
+        icon: MapPin,
+        badge: "38 Provinsi",
+      },
+      {
+        id: "dpc-mesita",
+        label: "DPC MESITA",
+        description: "Dewan Pimpinan Cabang — 514 kabupaten/kota, eksekutor lapangan dan penggerak ekonomi desa wisata",
+        icon: Network,
+        badge: "514 Cabang",
+      },
+      {
+        id: "pac-mesita",
+        label: "PAC MESITA",
+        description: "Pengurus Anak Cabang — kecamatan & desa, basis gerak massal dan pelaksana program di akar rumput",
+        icon: Users,
+        badge: "Akar Rumput",
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // 9. MARKAS KOMANDO (KONTAK)
   // ----------------------------------------------------------
   {
     id: "kontak",

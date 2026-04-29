@@ -48,6 +48,11 @@ export type ModalId =
   | "kenapa-metaverse"
   | "kenapa-nft"
   | "kenapa-carbon"
+  // Pimpinan
+  | "dpp-mesita"
+  | "dpw-mesita"
+  | "dpc-mesita"
+  | "pac-mesita"
   // Lainnya
   | "semua-berita"
   | "laporan-lengkap"
