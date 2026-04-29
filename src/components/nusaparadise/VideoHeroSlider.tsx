@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { motion } from "framer-motion";
-import { Play } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Play, Volume2, VolumeX, ChevronDown } from "lucide-react";
 import {
   VIDEO_HERO,
   getYouTubeThumbnail,
@@ -58,8 +58,51 @@ declare global {
 }
 
 // ============================================================
-// YouTube Background Video — Full Bleed, Mobile-Perfect
-// Uses YouTube IFrame Player API for reliable autoplay control
+// Floating Particles — Elegant ambient decoration
+// ============================================================
+function FloatingParticles() {
+  const particles = Array.from({ length: 6 }, (_, i) => ({
+    id: i,
+    size: 2 + (i % 3),
+    x: 10 + (i * 15) % 80,
+    y: 20 + (i * 17) % 60,
+    delay: i * 0.8,
+    duration: 8 + (i % 3) * 2,
+  }));
+
+  return (
+    <div className="absolute inset-0 z-[22] pointer-events-none overflow-hidden">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full bg-white/10"
+          style={{
+            width: p.size,
+            height: p.size,
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+          }}
+          animate={{
+            y: [0, -30, 0],
+            opacity: [0.1, 0.3, 0.1],
+            scale: [1, 1.3, 1],
+          }}
+          transition={{
+            duration: p.duration,
+            repeat: Infinity,
+            delay: p.delay,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ============================================================
+// YouTube Background Video — Smart Scaling
+// Mobile: CONTAIN (full frame visible, no crop)
+// Desktop: COVER (cinematic full-bleed)
 // ============================================================
 function YouTubeBackground() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -68,46 +111,50 @@ function YouTubeBackground() {
   const playerCreatedRef = useRef(false);
   const apiLoadAttemptRef = useRef(0);
 
-  // Use refs for state values that are read inside callbacks
-  // to avoid re-creating the player when state changes
   const isLoadedRef = useRef(false);
   const isPlayingRef = useRef(false);
-  const autoplayBlockedRef = useRef(false);
 
   const [iframeStyle, setIframeStyle] = useState<React.CSSProperties>({});
   const [isLoaded, setIsLoaded] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
 
-  // Sync refs with state
+  // Sync refs
   useEffect(() => { isLoadedRef.current = isLoaded; }, [isLoaded]);
   useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
-  useEffect(() => { autoplayBlockedRef.current = autoplayBlocked; }, [autoplayBlocked]);
 
-  // Calculate iframe size to cover viewport (object-cover behavior)
+  // Calculate iframe size — CONTAIN on mobile, COVER on desktop
   useEffect(() => {
     const calc = () => {
       const el = containerRef.current;
       if (!el) return;
       const cw = el.clientWidth;
       const ch = el.clientHeight;
+      const mobile = cw < 768;
+      setIsMobile(mobile);
 
-      // 16:9 aspect ratio
       const VW = 16;
       const VH = 9;
 
-      // Cover scale: ensure no black bars
-      const coverScale = Math.max(cw / VW, ch / VH);
+      let iw: number, ih: number;
 
-      // Quality hint: larger iframe = YouTube serves higher res
-      const isMobile = cw < 768;
-      const QUALITY_HINT_PX = isMobile ? Math.max(1280, cw * 1.5) : 2560;
-      const qualityScale = QUALITY_HINT_PX / VW;
-
-      const finalScale = Math.max(coverScale, qualityScale);
-
-      const iw = VW * finalScale;
-      const ih = VH * finalScale;
+      if (mobile) {
+        // ✅ CONTAIN on mobile — full frame visible, NO cropping
+        const containScale = Math.min(cw / VW, ch / VH);
+        iw = VW * containScale;
+        ih = VH * containScale;
+      } else {
+        // ✅ COVER on desktop — cinematic full-bleed
+        const coverScale = Math.max(cw / VW, ch / VH);
+        // Quality hint for higher res
+        const QUALITY_HINT_PX = 2560;
+        const qualityScale = QUALITY_HINT_PX / VW;
+        const finalScale = Math.max(coverScale, qualityScale);
+        iw = VW * finalScale;
+        ih = VH * finalScale;
+      }
 
       setIframeStyle({
         width: `${iw}px`,
@@ -154,7 +201,6 @@ function YouTubeBackground() {
       },
       events: {
         onReady: (event: YTPlayerEvent) => {
-          // Force mute + play when ready — this is the key to reliable autoplay
           event.target.mute();
           event.target.playVideo();
           setIsLoaded(true);
@@ -167,7 +213,6 @@ function YouTubeBackground() {
           } else if (state === window.YT.PlayerState.PAUSED) {
             setIsPlaying(false);
           } else if (state === window.YT.PlayerState.ENDED) {
-            // Loop: restart video
             event.target.seekTo(0, true);
             event.target.playVideo();
           } else if (
@@ -175,13 +220,11 @@ function YouTubeBackground() {
             isLoadedRef.current &&
             !isPlayingRef.current
           ) {
-            // Autoplay might be blocked by browser
             setAutoplayBlocked(true);
           }
         },
         onError: (event: YTPlayerEvent) => {
           console.warn("YouTube Player Error code:", event.data);
-          // Retry once on error
           if (apiLoadAttemptRef.current < 2) {
             apiLoadAttemptRef.current++;
             setTimeout(() => {
@@ -200,20 +243,17 @@ function YouTubeBackground() {
 
   // Load YouTube IFrame API script
   useEffect(() => {
-    // Check if API is already loaded
     if (window.YT && window.YT.Player) {
       createPlayer();
       return;
     }
 
-    // Set up callback for when API loads
     const previousCallback = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
       if (previousCallback) previousCallback();
       createPlayer();
     };
 
-    // Load the script if not already present
     if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
       const script = document.createElement("script");
       script.src = "https://www.youtube.com/iframe_api";
@@ -223,24 +263,31 @@ function YouTubeBackground() {
 
     return () => {
       if (playerRef.current) {
-        try {
-          playerRef.current.destroy();
-        } catch {
-          // ignore
-        }
+        try { playerRef.current.destroy(); } catch { /* ignore */ }
         playerRef.current = null;
       }
       playerCreatedRef.current = false;
     };
   }, [createPlayer]);
 
-  // Handle user clicking play (for autoplay-blocked browsers)
   const handlePlayClick = () => {
     if (playerRef.current) {
       playerRef.current.mute();
       playerRef.current.playVideo();
     }
     setAutoplayBlocked(false);
+  };
+
+  const toggleMute = () => {
+    if (playerRef.current) {
+      if (isMuted) {
+        playerRef.current.unMute();
+        playerRef.current.setVolume(30);
+      } else {
+        playerRef.current.mute();
+      }
+      setIsMuted(!isMuted);
+    }
   };
 
   const thumbnailUrl = getYouTubeThumbnail(VIDEO_HERO.videoId);
@@ -255,60 +302,122 @@ function YouTubeBackground() {
         style={{ backgroundImage: `url(${thumbnailUrl})` }}
       />
 
-      {/* YouTube Player Container — sized by JS to cover viewport */}
+      {/* YouTube Player Container */}
       <div
         ref={playerContainerRef}
         className="absolute inset-0"
         style={iframeStyle}
       />
 
-      {/* Autoplay blocked overlay — play button */}
-      {autoplayBlocked && (
-        <button
-          onClick={handlePlayClick}
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-300 active:scale-95 cursor-pointer"
-        >
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center mb-4 shadow-2xl">
-            <Play className="size-7 sm:size-8 text-white ml-1" fill="white" />
-          </div>
-          <span className="text-sm font-semibold text-white/80">
-            Tap untuk putar video
-          </span>
-        </button>
+      {/* Mobile letterbox bars — elegant gradient fills above/below video */}
+      {isMobile && isPlaying && (
+        <>
+          <div className="absolute top-0 left-0 right-0 z-[5] bg-gradient-to-b from-black via-black/95 to-transparent pointer-events-none"
+               style={{ height: "calc((100vh - (100vw * 9 / 16)) / 2)" }} />
+          <div className="absolute bottom-0 left-0 right-0 z-[5] bg-gradient-to-t from-black via-black/95 to-transparent pointer-events-none"
+               style={{ height: "calc((100vh - (100vw * 9 / 16)) / 2)" }} />
+        </>
+      )}
+
+      {/* Cinematic animated border glow — mobile only */}
+      {isMobile && isPlaying && (
+        <div className="absolute inset-0 z-[6] pointer-events-none">
+          <div
+            className="absolute left-0 top-0 bottom-0 w-[2px] animate-pulse"
+            style={{
+              background: "linear-gradient(to bottom, transparent, rgba(37,99,235,0.6), transparent)",
+            }}
+          />
+          <div
+            className="absolute right-0 top-0 bottom-0 w-[2px] animate-pulse"
+            style={{
+              background: "linear-gradient(to bottom, transparent, rgba(37,99,235,0.6), transparent)",
+              animationDelay: "1s",
+            }}
+          />
+        </div>
+      )}
+
+      {/* Autoplay blocked overlay */}
+      <AnimatePresence>
+        {autoplayBlocked && (
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={handlePlayClick}
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm cursor-pointer"
+          >
+            <motion.div
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-blue-500/30 to-blue-700/30 backdrop-blur-md border border-white/20 flex items-center justify-center mb-5 shadow-2xl shadow-blue-500/20"
+            >
+              <Play className="size-8 sm:size-10 text-white ml-1" fill="white" />
+            </motion.div>
+            <span className="text-sm font-semibold text-white/80 tracking-wide">
+              Tap untuk putar video
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* Sound toggle button */}
+      <button
+        onClick={toggleMute}
+        className="absolute top-4 right-4 z-[25] w-9 h-9 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 flex items-center justify-center transition-all duration-300 hover:bg-black/50 hover:border-white/20 cursor-pointer"
+      >
+        {isMuted ? (
+          <VolumeX className="size-4 text-white/70" />
+        ) : (
+          <Volume2 className="size-4 text-white/70" />
+        )}
+      </button>
+    </div>
+  );
+}
+
+// ============================================================
+// Cinematic Overlays — Smart for mobile vs desktop
+// ============================================================
+function CinematicOverlay({ isMobile }: { isMobile: boolean }) {
+  return (
+    <div className="absolute inset-0 z-20 pointer-events-none">
+      {isMobile ? (
+        <>
+          {/* Mobile: lighter overlays so video frame stays visible */}
+          <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
+        </>
+      ) : (
+        <>
+          {/* Desktop: cinematic vignette + gradients */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 80% 70% at 50% 50%, transparent 50%, rgba(0,0,0,0.4) 100%)",
+            }}
+          />
+          <div className="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-black/50 via-black/20 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
+        </>
       )}
     </div>
   );
 }
 
 // ============================================================
-// Cinematic Overlays
+// Title Overlay — Adaptive for mobile vs desktop
 // ============================================================
-function CinematicOverlay() {
+function TitleOverlay({ isMobile }: { isMobile: boolean }) {
   return (
-    <div className="absolute inset-0 z-20 pointer-events-none">
-      {/* Vignette */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 70% at 50% 50%, transparent 50%, rgba(0,0,0,0.4) 100%)",
-        }}
-      />
-      {/* Top gradient for header readability */}
-      <div className="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-black/50 via-black/20 to-transparent" />
-      {/* Bottom gradient for scroll hint */}
-      <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
-    </div>
-  );
-}
-
-// ============================================================
-// Title Overlay — Elegant & Readable on All Devices
-// ============================================================
-function TitleOverlay() {
-  return (
-    <div className="absolute inset-0 z-[23] pointer-events-none flex items-end">
-      <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-16 sm:pb-20">
+    <div className={`absolute inset-0 z-[23] pointer-events-none ${
+      isMobile ? "flex items-end" : "flex items-end"
+    }`}>
+      <div className={`w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 ${
+        isMobile ? "pb-24 sm:pb-20" : "pb-16 sm:pb-20"
+      }`}>
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -320,17 +429,37 @@ function TitleOverlay() {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.8 }}
-              className="inline-block px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-[10px] sm:text-[11px] font-medium text-white/70 mb-3"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-600/20 backdrop-blur-md border border-blue-400/20 text-[10px] sm:text-[11px] font-medium text-blue-300 mb-3"
             >
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
               {VIDEO_HERO.locationBadge}
             </motion.span>
           )}
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-white drop-shadow-lg leading-tight mb-2 sm:mb-3">
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.6 }}
+            className={`font-bold text-white leading-tight mb-2 sm:mb-3 ${
+              isMobile
+                ? "text-xl sm:text-2xl"
+                : "text-2xl sm:text-3xl lg:text-4xl xl:text-5xl"
+            }`}
+            style={{
+              textShadow: "0 2px 20px rgba(0,0,0,0.5), 0 0 40px rgba(37,99,235,0.15)",
+            }}
+          >
             {VIDEO_HERO.title}
-          </h2>
-          <p className="text-xs sm:text-sm lg:text-base text-white/50 leading-relaxed max-w-lg">
+          </motion.h2>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 1 }}
+            className={`text-white/50 leading-relaxed max-w-lg ${
+              isMobile ? "text-[11px] sm:text-xs" : "text-xs sm:text-sm lg:text-base"
+            }`}
+          >
             {VIDEO_HERO.subtitle}
-          </p>
+          </motion.p>
         </motion.div>
       </div>
     </div>
@@ -338,42 +467,60 @@ function TitleOverlay() {
 }
 
 // ============================================================
-// Scroll Hint — Subtle down arrow
+// Scroll Hint — Animated chevron
 // ============================================================
 function ScrollHint() {
   return (
-    <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[24] pointer-events-none">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ delay: 2.5, duration: 0.8 }}
+      className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[24] pointer-events-none flex flex-col items-center gap-1"
+    >
+      <span className="text-[9px] text-white/30 tracking-widest uppercase font-medium">
+        Scroll
+      </span>
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 2, duration: 0.8 }}
+        animate={{ y: [0, 4, 0] }}
+        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
       >
-        <motion.div
-          animate={{ y: [0, 5, 0], opacity: [0.3, 0.6, 0.3] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          className="w-[1px] h-5 sm:h-6 bg-white/40"
-        />
+        <ChevronDown className="size-4 text-white/30" />
       </motion.div>
-    </div>
+    </motion.div>
   );
 }
 
 // ============================================================
 // VIDEO HERO — Main Export
-// Single YouTube video, full viewport, mobile-optimized
-// Uses YouTube IFrame Player API for reliable autoplay
+// Smart: CONTAIN on mobile (full frame), COVER on desktop (cinematic)
 // ============================================================
 export default function VideoHeroSlider() {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   return (
-    <section className="relative w-full h-[100vh] min-h-[500px] sm:min-h-[600px] overflow-hidden bg-black">
+    <section
+      id="hero-video"
+      className="relative w-full overflow-hidden bg-black"
+      style={{ height: "100vh", minHeight: isMobile ? "100dvh" : "600px" }}
+    >
       {/* YouTube Background Video */}
       <YouTubeBackground />
 
+      {/* Floating Particles — ambient decoration */}
+      <FloatingParticles />
+
       {/* Cinematic Overlays */}
-      <CinematicOverlay />
+      <CinematicOverlay isMobile={isMobile} />
 
       {/* Title Overlay */}
-      <TitleOverlay />
+      <TitleOverlay isMobile={isMobile} />
 
       {/* Scroll Hint */}
       <ScrollHint />
