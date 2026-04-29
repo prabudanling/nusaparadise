@@ -4,11 +4,9 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu,
-  X,
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import type { AgregatSHU } from "@/types/nusaparadise";
 import { MENU_UTAMA } from "@/data/menu";
 import { cn } from "@/lib/utils";
 import { useNavigation, type ModalId } from "@/stores/navigation";
@@ -19,114 +17,6 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-
-// ============================================================
-// Format angka Rupiah
-// ============================================================
-function formatSHU(nominal: number): string {
-  const triliun = nominal / 1_000_000_000_000;
-  if (triliun >= 1) return `Rp ${triliun.toFixed(2)} T`;
-  const miliar = nominal / 1_000_000_000;
-  if (miliar >= 1) return `Rp ${miliar.toFixed(1)} M`;
-  const juta = nominal / 1_000_000;
-  return `Rp ${juta.toFixed(0)} Jt`;
-}
-
-// ============================================================
-// Penghitung SHU Real-time
-// ============================================================
-function PenghitungSHU({ isOverVideo }: { isOverVideo: boolean }) {
-  const [agregat, setAgregat] = useState<AgregatSHU>({
-    totalSHU: 2_847_500_000_000,
-    desaAktif: 6_016,
-    transaksiHariIni: 1_247,
-    pertumbuhanPersen: 23.7,
-  });
-
-  const animatedRef = useRef(agregat.totalSHU);
-  const [animatedSHU, setAnimatedSHU] = useState(agregat.totalSHU);
-
-  useEffect(() => {
-    let rafId: number;
-    let target = agregat.totalSHU;
-
-    const interval = setInterval(() => {
-      const increment = Math.floor(Math.random() * 35_000_000) + 15_000_000;
-      target += increment;
-      setAgregat((prev) => ({
-        ...prev,
-        totalSHU: target,
-        transaksiHariIni: prev.transaksiHariIni + Math.floor(Math.random() * 3) + 1,
-      }));
-    }, 3000);
-
-    const animate = () => {
-      setAgregat((current) => {
-        const diff = current.totalSHU - animatedRef.current;
-        if (Math.abs(diff) < 1_000_000) {
-          animatedRef.current = current.totalSHU;
-          setAnimatedSHU(current.totalSHU);
-        } else {
-          animatedRef.current += diff / 20;
-          setAnimatedSHU(Math.round(animatedRef.current));
-        }
-        return current;
-      });
-      rafId = requestAnimationFrame(animate);
-    };
-    rafId = requestAnimationFrame(animate);
-
-    return () => {
-      clearInterval(interval);
-      cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  return (
-    <div className={cn(
-      "rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-5 border transition-colors duration-500",
-      isOverVideo
-        ? "bg-white/[0.08] backdrop-blur-xl border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
-        : "bg-white/20 backdrop-blur-xl border-white/20 shadow-[0_4px_16px_rgba(0,0,0,0.15)]"
-    )}>
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5">
-          <div className={cn("w-2 h-2 rounded-full counter-active transition-colors duration-500", isOverVideo ? "bg-cyan-300" : "bg-cyan-200")} />
-          <span className={cn("text-[10px] sm:text-xs uppercase tracking-wider font-semibold transition-colors duration-500", isOverVideo ? "text-cyan-200" : "text-cyan-100")}>
-            Total SHU Desa
-          </span>
-        </div>
-        <span className={cn("font-mono text-sm sm:text-lg font-bold tabular-nums text-white")}>
-          {formatSHU(animatedSHU)}
-        </span>
-      </div>
-
-      <div className="hidden sm:block w-px h-5 bg-white/25" />
-      <div className="sm:hidden w-full h-px bg-white/25" />
-
-      <div className="flex items-center gap-4 sm:gap-5">
-        <div className="flex flex-col">
-          <span className={cn("text-[10px] uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-slate-200" : "text-blue-100")}>Desa Aktif</span>
-          <span className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-white">
-            {agregat.desaAktif.toLocaleString("id-ID")}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className={cn("text-[10px] uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-slate-200" : "text-blue-100")}>Transaksi</span>
-          <span className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-white">
-            {agregat.transaksiHariIni.toLocaleString("id-ID")}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className={cn("text-[10px] uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-slate-200" : "text-blue-100")}>Pertumbuhan</span>
-          <span className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-emerald-300">
-            +{agregat.pertumbuhanPersen}%
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ============================================================
 // Desktop Mega Menu Item (hover-triggered)
@@ -439,9 +329,7 @@ export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) =
             : "bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 backdrop-blur-xl border-b border-blue-400/40 shadow-lg shadow-blue-900/30"
         )} />
         <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-2.5 py-3">
-            {/* Row 1: Logo + Nav + Mobile Toggle */}
-            <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 py-3">
               {/* Logo */}
               <div className="flex items-center gap-2.5 shrink-0">
                 <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shadow-lg transition-all duration-500", isOverVideo ? "bg-gradient-to-br from-cyan-400 to-blue-500 shadow-cyan-500/30" : "bg-white/25 shadow-blue-400/30")}>
@@ -502,10 +390,6 @@ export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) =
                 </button>
               </div>
             </div>
-
-            {/* Row 2: SHU Counter */}
-            <PenghitungSHU isOverVideo={isOverVideo} />
-          </div>
         </div>
 
         {/* Mega Menu Dropdown Panel */}

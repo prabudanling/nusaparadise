@@ -3,6 +3,7 @@
 import TopBar from "@/components/nusaparadise/TopBar";
 import VideoHeroSlider from "@/components/nusaparadise/VideoHeroSlider";
 import HeroPeradaban from "@/components/nusaparadise/HeroPeradaban";
+import SectionSHU from "@/components/nusaparadise/sections/SectionSHU";
 import SectionNusaGo from "@/components/nusaparadise/sections/SectionNusaGo";
 import SectionKenapaMESITA from "@/components/nusaparadise/sections/SectionKenapaMESITA";
 import SectionWisata from "@/components/nusaparadise/sections/SectionWisata";
@@ -157,6 +158,7 @@ export default function Home() {
       <TopBar onNavigate={handleNavigate} />
       <main className="flex-1">
         <VideoHeroSlider />
+        <SectionSHU />
         <HeroPeradaban />
         <SectionNusaGo />
         <SectionKenapaMESITA />
