@@ -1,13 +1,10 @@
 // ============================================================
 // NusaParadise.id — Sitemap & Menu Configuration
-// 7 Menu Utama dengan Sub-Items Lengkap
+// 6 Menu Utama dengan Sub-Items Lengkap
 // ============================================================
 
 import {
-  Shield,
   Users,
-  Building2,
-  Handshake,
   Plane,
   Waves,
   Mountain,
@@ -23,7 +20,6 @@ import {
   Award,
   FileCheck,
   Star,
-  FileText,
   Leaf,
   Newspaper,
   Headphones,
@@ -51,51 +47,12 @@ export interface MenuUtama {
 }
 
 // ============================================================
-// DATA 7 MENU UTAMA
+// DATA 6 MENU UTAMA
 // ============================================================
 
 export const MENU_UTAMA: MenuUtama[] = [
   // ----------------------------------------------------------
-  // 1. PATRON & KEPEMIMPINAN PERADABAN
-  // ----------------------------------------------------------
-  {
-    id: "patron",
-    label: "Patron & Kepemimpinan",
-    description: "Kekuatan politik dan backing kenegaraan absolut — fondasi kokoh ekosistem pariwisata peradaban",
-    icon: Shield,
-    accentColor: "blue",
-    subItems: [
-      {
-        id: "presiden",
-        label: "Presiden Republik Indonesia",
-        description: "Foto Presiden Prabowo sebagai Patron Utama Nasional — pemimpin tertinggi ekosistem NusaParadise",
-        icon: Shield,
-        badge: "Patron Utama",
-      },
-      {
-        id: "bakornas",
-        label: "Arsitek Kedaulatan & BAKORNAS KKMNMP",
-        description: "Menampilkan Pengurus Badan Koordinasi Nasional — otak strategis di balik gerakan peradaban wisata",
-        icon: Users,
-        badge: "BAKORNAS",
-      },
-      {
-        id: "kementrian",
-        label: "Jaringan Kementerian & Dinas Pariwisata",
-        description: "Pusat, Provinsi, Kab/Kota — sinergi tiga tingkat pemerintahan untuk kemakmuran desa wisata",
-        icon: Building2,
-      },
-      {
-        id: "asita",
-        label: "Aliansi Strategis ASITA Nusantara",
-        description: "Association of The Indonesian Tours and Travel Agencies — mitra operasional dan distribusi global",
-        icon: Handshake,
-      },
-    ],
-  },
-
-  // ----------------------------------------------------------
-  // 2. EKSPLORASI WISATA SYURGA
+  // 1. EKSPLORASI WISATA SYURGA
   // ----------------------------------------------------------
   {
     id: "wisata",
@@ -134,7 +91,7 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 3. KAMPUNG MODAL: INVESTASI SYURGA DUNIA
+  // 2. KAMPUNG MODAL: INVESTASI SYURGA DUNIA
   // ----------------------------------------------------------
   {
     id: "investasi",
@@ -173,7 +130,7 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 4. EKOSISTEM PARIWISATA NUSANTARA
+  // 3. EKOSISTEM PARIWISATA NUSANTARA
   // ----------------------------------------------------------
   {
     id: "ekosistem-pariwisata",
@@ -206,7 +163,7 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 5. STANDAR & SERTIFIKASI GLOBAL
+  // 4. STANDAR & SERTIFIKASI GLOBAL
   // ----------------------------------------------------------
   {
     id: "sertifikasi",
@@ -238,7 +195,7 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 6. INDEKS & MEDIA PERADABAN
+  // 5. INDEKS & MEDIA PERADABAN
   // ----------------------------------------------------------
   {
     id: "media",
@@ -271,7 +228,7 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 7. MARKAS KOMANDO (KONTAK)
+  // 6. MARKAS KOMANDO (KONTAK)
   // ----------------------------------------------------------
   {
     id: "kontak",

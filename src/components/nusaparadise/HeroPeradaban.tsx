@@ -3,7 +3,6 @@
 import { motion } from "framer-motion";
 import {
   Shield,
-  Sparkles,
   Eye,
   Users,
   MapPin,
@@ -18,7 +17,6 @@ import {
   TreePine,
   Landmark,
   Anchor,
-  HandCoins,
   UtensilsCrossed,
   Music,
   GraduationCap,
@@ -271,9 +269,9 @@ export default function HeroPeradaban() {
       </div>
 
       <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20 pb-16">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Kiri: Copywriting */}
-          <motion.div initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7 }} className="flex flex-col gap-6">
+        <div className="max-w-3xl mx-auto">
+          {/* Hero Copywriting */}
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="flex flex-col gap-6 items-center text-center">
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200">
                 <Shield className="size-3.5 text-blue-600" />
@@ -283,17 +281,17 @@ export default function HeroPeradaban() {
 
             <div className="flex flex-col gap-4">
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight text-slate-900">
-                Pariwisata<br />
-                <span className="text-gradient-gold">Peradaban</span>
+                Indonesia <span className="text-gradient-gold">True Paradise</span><br />
+                In The World
               </h1>
-              <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-lg">
+              <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-2xl">
                 Bukan sekadar marketplace — tapi{" "}
                 <span className="text-slate-800 font-semibold">Digital Twin Kedaulatan</span>{" "}
                 yang membawa seluruh kekayaan 17.504 pulau Indonesia menuju surga dunia yang nyata.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 w-full max-w-2xl">
               {[
                 { value: "17.504", label: "Pulau", icon: "🏝️" },
                 { value: "714", label: "Suku Bangsa", icon: "🤝" },
@@ -309,7 +307,7 @@ export default function HeroPeradaban() {
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 mt-2">
+            <div className="flex flex-col sm:flex-row gap-3 mt-2 justify-center">
               <button onClick={() => document.getElementById('wisata')?.scrollIntoView({ behavior: 'smooth' })} className="group relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02]">
                 <span className="relative z-10">Jelajahi Peradaban →</span>
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -321,279 +319,7 @@ export default function HeroPeradaban() {
             </div>
           </motion.div>
 
-          {/* Kanan: Menara Peradaban */}
-          <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7, delay: 0.2 }} className="relative">
-            <div className="relative w-full aspect-square max-w-[560px] mx-auto">
-              <div className="absolute inset-0 bg-gradient-to-b from-blue-100/60 via-blue-50/40 to-transparent rounded-3xl blur-2xl" />
 
-              <div className="relative gold-border-animate rounded-3xl w-full h-full overflow-hidden shadow-xl border border-blue-900/50">
-                {/* Night cityscape gradient */}
-                <div className="absolute inset-0 bg-gradient-to-b from-slate-900 via-blue-950 to-slate-900 rounded-3xl" />
-
-                {/* Ambient city glow at base */}
-                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[80%] h-[50%] bg-blue-800/20 rounded-full blur-[60px]" />
-
-                {/* Stars */}
-                {Array.from({ length: 25 }, (_, i) => (
-                  <motion.div
-                    key={`star-${i}`}
-                    className="absolute rounded-full bg-white/70"
-                    style={{
-                      width: i % 5 === 0 ? 2 : 1,
-                      height: i % 5 === 0 ? 2 : 1,
-                      top: `${3 + (i * 7) % 20}%`,
-                      left: `${(i * 13) % 90 + 5}%`,
-                    }}
-                    animate={{ opacity: [0.15, 0.7, 0.15] }}
-                    transition={{ duration: 2 + (i % 4), repeat: Infinity, delay: (i * 0.3) % 3 }}
-                  />
-                ))}
-
-                {/* Title */}
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
-                  className="absolute top-3 sm:top-4 left-0 right-0 text-center z-20"
-                >
-                  <h3 className="text-white/90 text-[10px] sm:text-xs font-bold tracking-[0.15em] uppercase">
-                    Menara Peradaban Nusantara
-                  </h3>
-                  <p className="text-blue-300/50 text-[8px] sm:text-[9px] mt-0.5 tracking-wider">
-                    Digital Twin Kedaulatan Pariwisata
-                  </p>
-                </motion.div>
-
-                {/* Tower glow */}
-                <motion.div
-                  animate={{ opacity: [0.35, 0.6, 0.35] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                  className="absolute left-1/2 top-[18%] -translate-x-1/2 w-20 h-[55%] bg-blue-400/10 rounded-full blur-[40px] z-0"
-                />
-
-                {/* Tower structure */}
-                <div className="relative z-10 flex flex-col items-center h-full w-full px-8 sm:px-12 pt-10 sm:pt-14 pb-8">
-                  <div className="flex flex-col items-center gap-[1px] flex-1 justify-end w-full">
-                    {Array.from({ length: 45 }, (_, i) => {
-                      const floor = 45 - i; // 45 at top, 1 at bottom
-                      let bgFrom: string, bgTo: string, widthPct: number, winCount: number;
-
-                      if (floor >= 36) {
-                        bgFrom = "from-amber-500/75"; bgTo = "to-amber-600/80";
-                        widthPct = 42; winCount = 5;
-                      } else if (floor >= 21) {
-                        bgFrom = "from-sky-400/55"; bgTo = "to-blue-400/65";
-                        widthPct = 54; winCount = 7;
-                      } else if (floor >= 8) {
-                        bgFrom = "from-blue-500/55"; bgTo = "to-blue-600/65";
-                        widthPct = 66; winCount = 9;
-                      } else {
-                        bgFrom = "from-blue-700/55"; bgTo = "to-blue-800/65";
-                        widthPct = 78; winCount = 11;
-                      }
-
-                      return (
-                        <motion.div
-                          key={floor}
-                          initial={{ scaleX: 0, opacity: 0 }}
-                          animate={{ scaleX: 1, opacity: 1 }}
-                          transition={{ duration: 0.15, delay: 0.3 + i * 0.022 }}
-                          className="relative"
-                          style={{ width: `${widthPct}%` }}
-                        >
-                          {/* Floor bar */}
-                          <div
-                            className={cn(
-                              "h-[5px] sm:h-[6px] rounded-[1px] bg-gradient-to-r relative overflow-hidden",
-                              bgFrom,
-                              bgTo,
-                            )}
-                          >
-                            {/* Window lights */}
-                            <div className="absolute inset-0 flex items-center justify-around px-1.5">
-                              {Array.from({ length: winCount }, (_, j) => (
-                                <div
-                                  key={j}
-                                  className="rounded-[0.5px] shrink-0"
-                                  style={{
-                                    width: "3px",
-                                    height: "2.5px",
-                                    backgroundColor:
-                                      (floor + j) % 3 === 0
-                                        ? "rgba(100,160,255,0.3)"
-                                        : (floor + j) % 3 === 1
-                                          ? "rgba(255,255,180,0.55)"
-                                          : "rgba(255,240,190,0.4)",
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Isometric depth shadow */}
-                          <div className="absolute top-[2px] left-[3px] w-full h-full bg-black/12 rounded-[1px] -z-10" />
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Tower base platform */}
-                  <div className="mt-[2px] w-[85%] h-[5px] rounded-[2px] bg-gradient-to-r from-blue-800/50 via-blue-700/60 to-blue-800/50 shadow-lg shadow-blue-900/40" />
-                </div>
-
-                {/* Ground glow / reflection */}
-                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-[15%] bg-blue-500/8 rounded-full blur-[30px]" />
-
-                {/* ---- Special Floor Labels ---- */}
-
-                {/* RS Terkonek L5-7 — near bottom left */}
-                <motion.div
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 1.5 }}
-                  className="absolute left-2 sm:left-3 bottom-[26%] z-20"
-                >
-                  <div className="relative bg-rose-500/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-rose-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">RS Terkonek</p>
-                    <p className="text-[7px] sm:text-[8px] text-rose-100/80 leading-tight">Lantai 5 – 7</p>
-                    {/* Pointer arrow */}
-                    <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-r-[5px] border-r-rose-500/90" />
-                  </div>
-                </motion.div>
-
-                {/* Hotel L8-39 — left upper-mid */}
-                <motion.div
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 1.8 }}
-                  className="absolute left-2 sm:left-3 top-[22%] z-20"
-                >
-                  <div className="relative bg-amber-500/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-amber-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">Hotel</p>
-                    <p className="text-[7px] sm:text-[8px] text-amber-100/80 leading-tight">Lantai 8 – 39</p>
-                    <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-r-[5px] border-r-amber-500/90" />
-                  </div>
-                </motion.div>
-
-                {/* ASITA Academy L13-14 — right mid */}
-                <motion.div
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 2.1 }}
-                  className="absolute right-2 sm:right-3 top-[42%] z-20"
-                >
-                  <div className="relative bg-sky-500/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-sky-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">ASITA Academy</p>
-                    <p className="text-[7px] sm:text-[8px] text-sky-100/80 leading-tight">Lantai 13 – 14</p>
-                    <div className="absolute -right-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-l-[5px] border-l-sky-500/90" />
-                  </div>
-                </motion.div>
-
-                {/* War Room L43 — right near top */}
-                <motion.div
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 2.4 }}
-                  className="absolute right-2 sm:right-3 top-[13%] z-20"
-                >
-                  <div className="relative bg-emerald-500/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-emerald-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">War Room</p>
-                    <p className="text-[7px] sm:text-[8px] text-emerald-100/80 leading-tight">Lantai 43</p>
-                    <div className="absolute -right-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-l-[5px] border-l-emerald-500/90" />
-                  </div>
-                </motion.div>
-
-                {/* Convention Hall L15-16 — left mid */}
-                <motion.div
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 2.7 }}
-                  className="absolute left-2 sm:left-3 bottom-[35%] z-20"
-                >
-                  <div className="relative bg-purple-500/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-purple-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">Convention Hall</p>
-                    <p className="text-[7px] sm:text-[8px] text-purple-100/80 leading-tight">Lantai 15 – 16</p>
-                    <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-r-[5px] border-r-purple-500/90" />
-                  </div>
-                </motion.div>
-
-                {/* Cultural Center L20-22 — left upper-mid */}
-                <motion.div
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 3.0 }}
-                  className="absolute left-2 sm:left-3 bottom-[50%] z-20"
-                >
-                  <div className="relative bg-violet-500/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-violet-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">Cultural Center</p>
-                    <p className="text-[7px] sm:text-[8px] text-violet-100/80 leading-tight">Lantai 20 – 22</p>
-                    <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-r-[5px] border-r-violet-500/90" />
-                  </div>
-                </motion.div>
-
-                {/* Food Court L3-4 — left near bottom */}
-                <motion.div
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 3.3 }}
-                  className="absolute left-2 sm:left-3 bottom-[28%] z-20"
-                >
-                  <div className="relative bg-orange-500/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-orange-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">Food Court</p>
-                    <p className="text-[7px] sm:text-[8px] text-orange-100/80 leading-tight">Lantai 3 – 4</p>
-                    <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-r-[5px] border-r-orange-500/90" />
-                  </div>
-                </motion.div>
-
-                {/* Observatory L45 — right near crown */}
-                <motion.div
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 3.6 }}
-                  className="absolute right-2 sm:right-3 top-[12%] z-20"
-                >
-                  <div className="relative bg-sky-400/90 backdrop-blur-sm rounded-md px-2 py-1 shadow-lg shadow-sky-900/30">
-                    <p className="text-[8px] sm:text-[9px] text-white font-bold leading-tight">Observatory</p>
-                    <p className="text-[7px] sm:text-[8px] text-sky-100/80 leading-tight">Lantai 45</p>
-                    <div className="absolute -right-1 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-l-[5px] border-l-sky-400/90" />
-                  </div>
-                </motion.div>
-
-                {/* ---- Floating Stat Badges ---- */}
-
-                <motion.div
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                  className="absolute top-3 sm:top-4 right-3 sm:right-4 z-20 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1 border border-white/15 shadow-sm"
-                >
-                  <span className="text-[9px] sm:text-[10px] text-white/90 font-semibold">45 Lantai</span>
-                </motion.div>
-
-                <motion.div
-                  animate={{ y: [0, -4, 0] }}
-                  transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-                  className="absolute bottom-3 sm:bottom-4 left-3 sm:left-4 z-20 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1 border border-white/15 shadow-sm"
-                >
-                  <span className="text-[9px] sm:text-[10px] text-white/90 font-semibold">11 Kategori</span>
-                </motion.div>
-
-                <motion.div
-                  animate={{ y: [0, -3, 0] }}
-                  transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                  className="absolute bottom-3 sm:bottom-4 right-3 sm:right-4 z-20 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1 border border-white/15 shadow-sm"
-                >
-                  <span className="text-[9px] sm:text-[10px] text-white/90 font-semibold">Menara Peradaban</span>
-                </motion.div>
-
-                {/* Crown beacon pulse */}
-                <motion.div
-                  animate={{ opacity: [0.25, 0.85, 0.25], scale: [1, 1.3, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                  className="absolute top-[11%] sm:top-[10%] left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-amber-400 rounded-full shadow-[0_0_12px_4px_rgba(251,191,36,0.4)] z-20"
-                />
-              </div>
-            </div>
-          </motion.div>
         </div>
 
         {/* ============================================================ */}

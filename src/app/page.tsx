@@ -3,7 +3,6 @@
 import TopBar from "@/components/nusaparadise/TopBar";
 import VideoHeroSlider from "@/components/nusaparadise/VideoHeroSlider";
 import HeroPeradaban from "@/components/nusaparadise/HeroPeradaban";
-import SectionPatron from "@/components/nusaparadise/sections/SectionPatron";
 import SectionWisata from "@/components/nusaparadise/sections/SectionWisata";
 import SectionInvestasi from "@/components/nusaparadise/sections/SectionInvestasi";
 import SectionEkosistem from "@/components/nusaparadise/sections/SectionEkosistem";
@@ -49,7 +48,6 @@ function Footer() {
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-4">Navigasi</h4>
             <div className="flex flex-col gap-2">
               {[
-                { label: "Patron & Kepemimpinan", id: "patron" },
                 { label: "Eksplorasi Wisata Syurga", id: "wisata" },
                 { label: "Kampung Modal", id: "investasi" },
                 { label: "Ekosistem Pariwisata", id: "ekosistem-pariwisata" },
@@ -113,17 +111,17 @@ function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
             <span className="text-[10px] text-slate-400">© 2025 NusaParadise.id — Hak Cipta Dilindungi Undang-Undang Republik Indonesia</span>
             <div className="flex items-center gap-4">
-              {["Kemenparekraf", "Kemenkop", "BNPT", "ASEAN Tourism"].map((org) => (
+              {["Kemenparekraf", "ASITA", "PHRI", "HPI"].map((org) => (
                 <button
                   key={org}
                   type="button"
                   className="text-[10px] text-slate-400 font-medium hover:text-slate-600 transition-colors cursor-pointer"
                   onClick={() => {
                     const modalMap: Record<string, string> = {
-                      "Kemenparekraf": "kementrian",
-                      "Kemenkop": "bakornas",
-                      "BNPT": "bantuan-247",
-                      "ASEAN Tourism": "asita",
+                      "Kemenparekraf": "gabung-ekosistem-cta",
+                      "ASITA": "gabung-ekosistem-cta",
+                      "PHRI": "gabung-anggota",
+                      "HPI": "gabung-anggota",
                     };
                     openModal(modalMap[org] as any);
                   }}
@@ -154,7 +152,6 @@ export default function Home() {
       <main className="flex-1">
         <VideoHeroSlider />
         <HeroPeradaban />
-        <SectionPatron />
         <SectionWisata />
         <SectionInvestasi />
         <SectionEkosistem />

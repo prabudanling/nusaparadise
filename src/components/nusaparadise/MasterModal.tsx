@@ -8,8 +8,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// Patron & Wisata
-import { ModalPresiden, ModalBakornas, ModalKementrian, ModalAsita, ModalSyurgaBiru, ModalSyurgaKetinggian, ModalSyurgaWaktu, ModalSyurgaEdukasi } from "./modals/ModalPatronWisata";
+// Wisata
+import { ModalSyurgaBiru, ModalSyurgaKetinggian, ModalSyurgaWaktu, ModalSyurgaEdukasi } from "./modals/ModalPatronWisata";
 // Investasi & Ekosistem
 import { ModalInvestInfra, ModalInvestHospitality, ModalInvestFnB, ModalDashboardROI, ModalGabungAnggota, ModalDompetDigital, ModalMarketplace } from "./modals/ModalInvestasiEkosistem";
 // Sertifikasi, Media, Kontak
@@ -19,10 +19,7 @@ import { ModalDestinasiDetail } from "./modals/ModalDestinasiDetail";
 import { ModalVideoVision } from "./modals/ModalVideoVision";
 
 const MODAL_TITLES: Record<string, string> = {
-  presiden: "Patron Utama — Presiden Republik Indonesia",
-  bakornas: "BAKORNAS KKMNMP — Arsitek Kedaulatan",
-  kementrian: "Jaringan Kementerian & Dinas Pariwisata",
-  asita: "Aliansi Strategis ASITA Nusantara",
+
   "syurga-biru": "Syurga Biru Nusantara",
   "syurga-ketinggian": "Syurga Ketinggian & Tirta",
   "syurga-waktu": "Syurga Waktu & Leluhur",
@@ -52,11 +49,6 @@ const MODAL_TITLES: Record<string, string> = {
 };
 
 function ModalContent({ id, onClose }: { id: ModalId; onClose: () => void }) {
-  // Patron
-  if (id === "presiden") return <ModalPresiden onClose={onClose} />;
-  if (id === "bakornas") return <ModalBakornas onClose={onClose} />;
-  if (id === "kementrian") return <ModalKementrian onClose={onClose} />;
-  if (id === "asita") return <ModalAsita onClose={onClose} />;
   // Wisata
   if (id === "syurga-biru") return <ModalSyurgaBiru onClose={onClose} />;
   if (id === "syurga-ketinggian") return <ModalSyurgaKetinggian onClose={onClose} />;

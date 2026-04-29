@@ -2,11 +2,6 @@ import { create } from "zustand";
 
 /** Semua ID modal yang tersedia */
 export type ModalId =
-  // Patron
-  | "presiden"
-  | "bakornas"
-  | "kementrian"
-  | "asita"
   // Wisata
   | "syurga-biru"
   | "syurga-ketinggian"
