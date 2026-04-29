@@ -3,19 +3,15 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Volume2, VolumeX, ChevronDown } from "lucide-react";
+import { YouTubeEmbed } from "@next/third-parties/google";
 import {
   VIDEO_HERO,
   getYouTubeThumbnail,
 } from "@/data/video-hero";
 
 // ============================================================
-// YouTube IFrame Player API Types
+// YouTube Player API Types (for post-activation control)
 // ============================================================
-interface YTPlayerEvent {
-  target: YTPlayer;
-  data: number;
-}
-
 interface YTPlayer {
   playVideo: () => void;
   pauseVideo: () => void;
@@ -23,8 +19,6 @@ interface YTPlayer {
   unMute: () => void;
   isMuted: () => boolean;
   setVolume: (vol: number) => void;
-  getVolume: () => number;
-  destroy: () => void;
   getPlayerState: () => number;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
 }
@@ -33,15 +27,11 @@ declare global {
   interface Window {
     YT: {
       Player: new (
-        elementId: string,
+        elementId: string | HTMLElement,
         config: {
           videoId: string;
           playerVars?: Record<string, string | number>;
-          events?: {
-            onReady?: (event: YTPlayerEvent) => void;
-            onStateChange?: (event: YTPlayerEvent) => void;
-            onError?: (event: YTPlayerEvent) => void;
-          };
+          events?: Record<string, (event: { target: YTPlayer; data: number }) => void>;
         }
       ) => YTPlayer;
       PlayerState: {
@@ -53,7 +43,6 @@ declare global {
         UNSTARTED: number;
       };
     };
-    onYouTubeIframeAPIReady: () => void;
   }
 }
 
@@ -100,222 +89,296 @@ function FloatingParticles() {
 }
 
 // ============================================================
-// YouTube Background Video — Smart Scaling
-// Mobile: CONTAIN (full frame visible, no crop)
-// Desktop: COVER (cinematic full-bleed)
+// YouTube Background Video — Using @next/third-parties/google
+// YouTubeEmbed component with programmatic auto-activation
+//
+// Strategy:
+//   Mobile  → CONTAIN (full frame visible, no crop)
+//   Desktop → COVER (cinematic full-bleed)
+//   Auto-activates lite-youtube after mount for autoplay
 // ============================================================
 function YouTubeBackground() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<YTPlayer | null>(null);
-  const playerContainerRef = useRef<HTMLDivElement>(null);
-  const playerCreatedRef = useRef(false);
-  const apiLoadAttemptRef = useRef(0);
-
-  const isLoadedRef = useRef(false);
-  const isPlayingRef = useRef(false);
-
-  const [iframeStyle, setIframeStyle] = useState<React.CSSProperties>({});
-  const [isLoaded, setIsLoaded] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [isActivated, setIsActivated] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+  const ytPlayerRef = useRef<YTPlayer | null>(null);
 
-  // Sync refs
-  useEffect(() => { isLoadedRef.current = isLoaded; }, [isLoaded]);
-  useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
-
-  // Calculate iframe size — CONTAIN on mobile, COVER on desktop
+  // Responsive detection
   useEffect(() => {
-    const calc = () => {
-      const el = containerRef.current;
-      if (!el) return;
-      const cw = el.clientWidth;
-      const ch = el.clientHeight;
-      const mobile = cw < 768;
-      setIsMobile(mobile);
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
-      const VW = 16;
-      const VH = 9;
+  // Auto-activate the lite-youtube element after scripts load
+  useEffect(() => {
+    let cancelled = false;
 
-      let iw: number, ih: number;
+    const tryActivate = () => {
+      if (cancelled) return;
 
-      if (mobile) {
-        // ✅ CONTAIN on mobile — full frame visible, NO cropping
-        const containScale = Math.min(cw / VW, ch / VH);
-        iw = VW * containScale;
-        ih = VH * containScale;
-      } else {
-        // ✅ COVER on desktop — cinematic full-bleed
-        const coverScale = Math.max(cw / VW, ch / VH);
-        // Quality hint for higher res
-        const QUALITY_HINT_PX = 2560;
-        const qualityScale = QUALITY_HINT_PX / VW;
-        const finalScale = Math.max(coverScale, qualityScale);
-        iw = VW * finalScale;
-        ih = VH * finalScale;
+      const liteEl = wrapperRef.current?.querySelector("lite-youtube") as HTMLElement & {
+        activate?: () => void;
+        neutraliseFrame?: () => void;
+      } | null;
+
+      if (liteEl && typeof liteEl.activate === "function") {
+        // Auto-activate: triggers iframe creation + autoplay (muted)
+        liteEl.activate();
+        setIsActivated(true);
+        return true;
       }
+      return false;
+    };
 
-      setIframeStyle({
-        width: `${iw}px`,
-        height: `${ih}px`,
-        position: "absolute",
-        left: `${(cw - iw) / 2}px`,
-        top: `${(ch - ih) / 2}px`,
-        border: "none",
-        pointerEvents: "none",
+    // Try immediately (in case script already loaded)
+    if (tryActivate()) return;
+
+    // Wait for lite-youtube custom element to be defined
+    const checkInterval = setInterval(() => {
+      if (tryActivate()) {
+        clearInterval(checkInterval);
+      }
+    }, 300);
+
+    // Also listen for customElements.whenDefined
+    if (typeof customElements !== "undefined") {
+      customElements.whenDefined("lite-youtube").then(() => {
+        if (!cancelled) tryActivate();
       });
-    };
-
-    calc();
-    window.addEventListener("resize", calc);
-    return () => window.removeEventListener("resize", calc);
-  }, []);
-
-  // Create YouTube Player using IFrame API
-  const createPlayer = useCallback(() => {
-    if (!playerContainerRef.current || playerCreatedRef.current) return;
-    playerCreatedRef.current = true;
-
-    const playerEl = document.createElement("div");
-    playerEl.id = "yt-hero-player-" + Date.now();
-    playerContainerRef.current.innerHTML = "";
-    playerContainerRef.current.appendChild(playerEl);
-
-    const player = new window.YT.Player(playerEl.id, {
-      videoId: VIDEO_HERO.videoId,
-      playerVars: {
-        autoplay: 1,
-        mute: 1,
-        controls: 0,
-        showinfo: 0,
-        rel: 0,
-        modestbranding: 1,
-        iv_load_policy: 3,
-        fs: 0,
-        disablekb: 1,
-        playlist: VIDEO_HERO.videoId,
-        loop: 1,
-        playsinline: 1,
-        origin: window.location.origin,
-      },
-      events: {
-        onReady: (event: YTPlayerEvent) => {
-          event.target.mute();
-          event.target.playVideo();
-          setIsLoaded(true);
-        },
-        onStateChange: (event: YTPlayerEvent) => {
-          const state = event.data;
-          if (state === window.YT.PlayerState.PLAYING) {
-            setIsPlaying(true);
-            setAutoplayBlocked(false);
-          } else if (state === window.YT.PlayerState.PAUSED) {
-            setIsPlaying(false);
-          } else if (state === window.YT.PlayerState.ENDED) {
-            event.target.seekTo(0, true);
-            event.target.playVideo();
-          } else if (
-            state === window.YT.PlayerState.UNSTARTED &&
-            isLoadedRef.current &&
-            !isPlayingRef.current
-          ) {
-            setAutoplayBlocked(true);
-          }
-        },
-        onError: (event: YTPlayerEvent) => {
-          console.warn("YouTube Player Error code:", event.data);
-          if (apiLoadAttemptRef.current < 2) {
-            apiLoadAttemptRef.current++;
-            setTimeout(() => {
-              if (playerRef.current) {
-                playerRef.current.mute();
-                playerRef.current.playVideo();
-              }
-            }, 2000);
-          }
-        },
-      },
-    });
-
-    playerRef.current = player;
-  }, []);
-
-  // Load YouTube IFrame API script
-  useEffect(() => {
-    if (window.YT && window.YT.Player) {
-      createPlayer();
-      return;
     }
 
-    const previousCallback = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      if (previousCallback) previousCallback();
-      createPlayer();
-    };
-
-    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      script.async = true;
-      document.head.appendChild(script);
-    }
+    // Timeout: stop trying after 15 seconds
+    setTimeout(() => {
+      clearInterval(checkInterval);
+    }, 15000);
 
     return () => {
-      if (playerRef.current) {
-        try { playerRef.current.destroy(); } catch { /* ignore */ }
-        playerRef.current = null;
-      }
-      playerCreatedRef.current = false;
+      cancelled = true;
+      clearInterval(checkInterval);
     };
-  }, [createPlayer]);
+  }, []);
 
-  const handlePlayClick = () => {
-    if (playerRef.current) {
-      playerRef.current.mute();
-      playerRef.current.playVideo();
+  // After activation, monitor playback via YouTube IFrame API
+  useEffect(() => {
+    if (!isActivated) return;
+
+    const tryConnectPlayer = () => {
+      const iframe = wrapperRef.current?.querySelector("iframe");
+      if (!iframe) return false;
+
+      // If YT API is available, create a player instance for control
+      if (window.YT && window.YT.Player) {
+        try {
+          // The lite-youtube already created the iframe, just attach to it
+          const player = new window.YT.Player(iframe, {
+            events: {
+              onStateChange: (event: { target: YTPlayer; data: number }) => {
+                if (event.data === window.YT.PlayerState.PLAYING) {
+                  setIsPlaying(true);
+                } else if (event.data === window.YT.PlayerState.PAUSED) {
+                  setIsPlaying(false);
+                } else if (event.data === window.YT.PlayerState.ENDED) {
+                  // Loop: restart
+                  event.target.seekTo(0, true);
+                  event.target.playVideo();
+                }
+              },
+            },
+          });
+          ytPlayerRef.current = player;
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      // If no YT API yet, just mark as playing optimistically
+      setIsPlaying(true);
+      return true;
+    };
+
+    const connectInterval = setInterval(() => {
+      if (tryConnectPlayer()) {
+        clearInterval(connectInterval);
+      }
+    }, 500);
+
+    setTimeout(() => clearInterval(connectInterval), 10000);
+
+    return () => clearInterval(connectInterval);
+  }, [isActivated]);
+
+  // Toggle mute/unmute
+  const toggleMute = () => {
+    if (ytPlayerRef.current) {
+      try {
+        if (isMuted) {
+          ytPlayerRef.current.unMute();
+          ytPlayerRef.current.setVolume(30);
+        } else {
+          ytPlayerRef.current.mute();
+        }
+      } catch {
+        // Player not ready yet
+      }
     }
-    setAutoplayBlocked(false);
+    setIsMuted(!isMuted);
   };
 
-  const toggleMute = () => {
-    if (playerRef.current) {
-      if (isMuted) {
-        playerRef.current.unMute();
-        playerRef.current.setVolume(30);
-      } else {
-        playerRef.current.mute();
+  // Manual play button click (fallback)
+  const handlePlayClick = () => {
+    const liteEl = wrapperRef.current?.querySelector("lite-youtube") as HTMLElement & {
+      activate?: () => void;
+    } | null;
+    if (liteEl && typeof liteEl.activate === "function") {
+      liteEl.activate();
+      setIsActivated(true);
+    }
+    if (ytPlayerRef.current) {
+      try {
+        ytPlayerRef.current.mute();
+        ytPlayerRef.current.playVideo();
+      } catch {
+        // ignore
       }
-      setIsMuted(!isMuted);
     }
   };
 
   const thumbnailUrl = getYouTubeThumbnail(VIDEO_HERO.videoId);
 
+  // Build YouTube params string (URL query format)
+  const ytParams = [
+    "mute=1",
+    "loop=1",
+    `playlist=${VIDEO_HERO.videoId}`,
+    "controls=0",
+    "modestbranding=1",
+    "rel=0",
+    "iv_load_policy=3",
+    "showinfo=0",
+  ].join("&");
+
   return (
-    <div ref={containerRef} className="absolute inset-0">
+    <div ref={wrapperRef} className="absolute inset-0 overflow-hidden">
       {/* Poster thumbnail — shown while video loads */}
       <div
-        className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ${
-          isLoaded && isPlaying ? "opacity-0" : "opacity-100"
+        className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 z-[2] ${
+          isPlaying ? "opacity-0" : "opacity-100"
         }`}
         style={{ backgroundImage: `url(${thumbnailUrl})` }}
       />
 
-      {/* YouTube Player Container */}
+      {/* YouTubeEmbed wrapper — responsive positioning */}
       <div
-        ref={playerContainerRef}
-        className="absolute inset-0"
-        style={iframeStyle}
-      />
+        className={`absolute z-[1] ${
+          isMobile
+            ? "inset-x-0 top-1/2 -translate-y-1/2" // Mobile: contain, centered
+            : "inset-0" // Desktop: cover, full viewport
+        }`}
+        style={
+          isMobile
+            ? {
+                // Mobile CONTAIN: width = 100%, height = auto (16:9)
+                width: "100%",
+                aspectRatio: "16 / 9",
+              }
+            : {
+                // Desktop COVER: scale up to fill viewport
+                width: "100vw",
+                height: "100vh",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }
+        }
+      >
+        {/* Desktop: scale container to cover (like object-cover) */}
+        {!isMobile && (
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `
+                [data-ntpc="YouTubeEmbed"] {
+                  width: 100vw !important;
+                  height: 100vh !important;
+                  overflow: hidden !important;
+                }
+                [data-ntpc="YouTubeEmbed"] lite-youtube {
+                  position: absolute !important;
+                  top: 50% !important;
+                  left: 50% !important;
+                  width: 177.78vh !important; /* 100vh * 16/9 */
+                  height: 100vh !important;
+                  transform: translate(-50%, -50%) !important;
+                  padding-bottom: 0 !important;
+                  background-size: cover !important;
+                }
+                [data-ntpc="YouTubeEmbed"] lite-youtube .lyt-playbtn {
+                  display: none !important;
+                }
+                [data-ntpc="YouTubeEmbed"] lite-youtube iframe {
+                  position: absolute !important;
+                  top: 0 !important;
+                  left: 0 !important;
+                  width: 100% !important;
+                  height: 100% !important;
+                }
+              `,
+            }}
+          />
+        )}
+
+        {/* Mobile: scale container for contain */}
+        {isMobile && (
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `
+                [data-ntpc="YouTubeEmbed"] {
+                  width: 100% !important;
+                  height: auto !important;
+                  overflow: hidden !important;
+                }
+                [data-ntpc="YouTubeEmbed"] lite-youtube {
+                  position: relative !important;
+                  width: 100% !important;
+                  height: 100% !important;
+                  padding-bottom: 0 !important;
+                  background-size: cover !important;
+                }
+                [data-ntpc="YouTubeEmbed"] lite-youtube .lyt-playbtn {
+                  display: none !important;
+                }
+                [data-ntpc="YouTubeEmbed"] lite-youtube iframe {
+                  position: absolute !important;
+                  top: 0 !important;
+                  left: 0 !important;
+                  width: 100% !important;
+                  height: 100% !important;
+                }
+              `,
+            }}
+          />
+        )}
+
+        <YouTubeEmbed
+          videoid={VIDEO_HERO.videoId}
+          params={ytParams}
+          playlabel="Play NusaParadise Video"
+          style="background-color: transparent;"
+        />
+      </div>
 
       {/* Mobile letterbox bars — elegant gradient fills above/below video */}
       {isMobile && isPlaying && (
         <>
-          <div className="absolute top-0 left-0 right-0 z-[5] bg-gradient-to-b from-black via-black/95 to-transparent pointer-events-none"
-               style={{ height: "calc((100vh - (100vw * 9 / 16)) / 2)" }} />
-          <div className="absolute bottom-0 left-0 right-0 z-[5] bg-gradient-to-t from-black via-black/95 to-transparent pointer-events-none"
-               style={{ height: "calc((100vh - (100vw * 9 / 16)) / 2)" }} />
+          <div
+            className="absolute top-0 left-0 right-0 z-[5] bg-gradient-to-b from-black via-black/95 to-transparent pointer-events-none"
+          />
+          <div
+            className="absolute bottom-0 left-0 right-0 z-[5] bg-gradient-to-t from-black via-black/95 to-transparent pointer-events-none"
+          />
         </>
       )}
 
@@ -338,15 +401,15 @@ function YouTubeBackground() {
         </div>
       )}
 
-      {/* Autoplay blocked overlay */}
+      {/* Manual play overlay — shown if auto-activation hasn't happened yet */}
       <AnimatePresence>
-        {autoplayBlocked && (
+        {!isActivated && (
           <motion.button
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={handlePlayClick}
-            className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm cursor-pointer"
+            className="absolute inset-0 z-[10] flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm cursor-pointer"
           >
             <motion.div
               whileHover={{ scale: 1.1 }}
@@ -363,16 +426,18 @@ function YouTubeBackground() {
       </AnimatePresence>
 
       {/* Sound toggle button */}
-      <button
-        onClick={toggleMute}
-        className="absolute top-4 right-4 z-[25] w-9 h-9 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 flex items-center justify-center transition-all duration-300 hover:bg-black/50 hover:border-white/20 cursor-pointer"
-      >
-        {isMuted ? (
-          <VolumeX className="size-4 text-white/70" />
-        ) : (
-          <Volume2 className="size-4 text-white/70" />
-        )}
-      </button>
+      {isActivated && (
+        <button
+          onClick={toggleMute}
+          className="absolute top-4 right-4 z-[25] w-9 h-9 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 flex items-center justify-center transition-all duration-300 hover:bg-black/50 hover:border-white/20 cursor-pointer"
+        >
+          {isMuted ? (
+            <VolumeX className="size-4 text-white/70" />
+          ) : (
+            <Volume2 className="size-4 text-white/70" />
+          )}
+        </button>
+      )}
     </div>
   );
 }
@@ -412,12 +477,12 @@ function CinematicOverlay({ isMobile }: { isMobile: boolean }) {
 // ============================================================
 function TitleOverlay({ isMobile }: { isMobile: boolean }) {
   return (
-    <div className={`absolute inset-0 z-[23] pointer-events-none ${
-      isMobile ? "flex items-end" : "flex items-end"
-    }`}>
-      <div className={`w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 ${
-        isMobile ? "pb-24 sm:pb-20" : "pb-16 sm:pb-20"
-      }`}>
+    <div className="absolute inset-0 z-[23] pointer-events-none flex items-end">
+      <div
+        className={`w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 ${
+          isMobile ? "pb-24 sm:pb-20" : "pb-16 sm:pb-20"
+        }`}
+      >
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -445,7 +510,8 @@ function TitleOverlay({ isMobile }: { isMobile: boolean }) {
                 : "text-2xl sm:text-3xl lg:text-4xl xl:text-5xl"
             }`}
             style={{
-              textShadow: "0 2px 20px rgba(0,0,0,0.5), 0 0 40px rgba(37,99,235,0.15)",
+              textShadow:
+                "0 2px 20px rgba(0,0,0,0.5), 0 0 40px rgba(37,99,235,0.15)",
             }}
           >
             {VIDEO_HERO.title}
@@ -455,7 +521,9 @@ function TitleOverlay({ isMobile }: { isMobile: boolean }) {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8, delay: 1 }}
             className={`text-white/50 leading-relaxed max-w-lg ${
-              isMobile ? "text-[11px] sm:text-xs" : "text-xs sm:text-sm lg:text-base"
+              isMobile
+                ? "text-[11px] sm:text-xs"
+                : "text-xs sm:text-sm lg:text-base"
             }`}
           >
             {VIDEO_HERO.subtitle}
@@ -492,7 +560,8 @@ function ScrollHint() {
 
 // ============================================================
 // VIDEO HERO — Main Export
-// Smart: CONTAIN on mobile (full frame), COVER on desktop (cinematic)
+// Using @next/third-parties/google YouTubeEmbed
+// Mobile: CONTAIN (full frame), Desktop: COVER (cinematic)
 // ============================================================
 export default function VideoHeroSlider() {
   const [isMobile, setIsMobile] = useState(false);
@@ -510,10 +579,10 @@ export default function VideoHeroSlider() {
       className="relative w-full overflow-hidden bg-black"
       style={{ height: "100vh", minHeight: isMobile ? "100dvh" : "600px" }}
     >
-      {/* YouTube Background Video */}
+      {/* YouTube Background Video — @next/third-parties/google */}
       <YouTubeBackground />
 
-      {/* Floating Particles — ambient decoration */}
+      {/* Floating Particles */}
       <FloatingParticles />
 
       {/* Cinematic Overlays */}
