@@ -34,6 +34,13 @@ export type ModalId =
   | "video-vision"
   // CTA MESITA
   | "daftar-asosiasi"
+  // NusaGo
+  | "nusago-gerbang"
+  | "nusago-ai"
+  | "nusago-kode"
+  | "nusago-arvr"
+  | "nusago-nft"
+  | "nusago-investasi"
   // Lainnya
   | "semua-berita"
   | "laporan-lengkap"

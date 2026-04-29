@@ -24,6 +24,12 @@ import {
   Newspaper,
   Headphones,
   Briefcase,
+  Rocket,
+  BrainCircuit,
+  QrCode,
+  ScanEye,
+  Gem,
+  Landmark,
   type LucideIcon,
 } from "lucide-react";
 
@@ -228,7 +234,62 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 6. MARKAS KOMANDO (KONTAK)
+  // 6. NUSAGO — PLATFORM DIGITAL
+  // ----------------------------------------------------------
+  {
+    id: "nusago",
+    label: "NusaGo Platform",
+    description: "Ekosistem digital paling canggih di dunia — AI, AR/VR, NFT, metaverse, dan portal investasi terintegrasi untuk 300 destinasi",
+    icon: Rocket,
+    accentColor: "cyan",
+    subItems: [
+      {
+        id: "nusago-gerbang",
+        label: "Gerbang Perjalanan Digital",
+        description: "Satu portal untuk semua layanan — 30+ maskapai, 2.000+ properti, visa digital, 20+ bahasa, 50+ mata uang",
+        icon: Plane,
+        badge: "Core",
+      },
+      {
+        id: "nusago-ai",
+        label: "AI Travel Intelligence",
+        description: "Itinerary cerdas, prediksi keramaian 14 hari, optimasi biaya 15-30%, akurasi kepuasan 91%+",
+        icon: BrainCircuit,
+        badge: "AI",
+      },
+      {
+        id: "nusago-kode",
+        label: "Kode Perjalanan Digital",
+        description: "Satu QR untuk semua akses — imigrasi express, check-in instan, e-wallet multi-valas, 50K+ pedagang",
+        icon: QrCode,
+        badge: "1 QR",
+      },
+      {
+        id: "nusago-arvr",
+        label: "AR & VR Experience",
+        description: "Identifikasi spesies laut real-time, rekonstruksi warisan budaya AR, simulasi diving VR, stargazing romantis",
+        icon: ScanEye,
+        badge: "Immersive",
+      },
+      {
+        id: "nusago-nft",
+        label: "NFT & Metaverse Resort",
+        description: "Beach Club NFT, Digital Twin 100 resort, virtual diving expedition, seni digital edisi terbatas",
+        icon: Gem,
+        badge: "Web3",
+      },
+      {
+        id: "nusago-investasi",
+        label: "Portal Investasi Global",
+        description: "300+ proyek terverifikasi, IRR 8-18%, perizinan cepat 30-45 hari, koneksi ADB-IFC-BlackRock",
+        icon: Landmark,
+        badge: "USD 50B",
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // 7. MARKAS KOMANDO (KONTAK)
   // ----------------------------------------------------------
   {
     id: "kontak",

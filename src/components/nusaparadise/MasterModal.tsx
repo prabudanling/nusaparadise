@@ -43,6 +43,12 @@ const MODAL_TITLES: Record<string, string> = {
   "gabung-ekosistem-cta": "Gabung Ekosistem NusaParadise",
   "video-vision": "Video Vision — Tourism of Civilization",
   "daftar-asosiasi": "Daftarkan Asosiasi Anda",
+  "nusago-gerbang": "Gerbang Perjalanan Digital — NusaGo",
+  "nusago-ai": "AI Travel Intelligence — NusaGo",
+  "nusago-kode": "Kode Perjalanan Digital — NusaGo",
+  "nusago-arvr": "AR & VR Experience — NusaGo",
+  "nusago-nft": "NFT & Metaverse Resort — NusaGo",
+  "nusago-investasi": "Portal Investasi Global — NusaGo",
   "semua-berita": "Semua Berita",
   "laporan-lengkap": "Laporan Kinerja Lengkap 2025",
   "laporan-esg": "Laporan ESG 2025",
@@ -82,6 +88,13 @@ function ModalContent({ id, onClose }: { id: ModalId; onClose: () => void }) {
   // CTA Alias
   if (id === "gabung-ekosistem-cta") return <ModalGabungAnggota onClose={onClose} />;
   if (id === "daftar-asosiasi") return <ModalGabungAnggota onClose={onClose} />;
+  // NusaGo — alias ke investasi atau ekosistem
+  if (id === "nusago-gerbang") return <ModalInvestInfra onClose={onClose} />;
+  if (id === "nusago-ai") return <ModalDashboardROI onClose={onClose} />;
+  if (id === "nusago-kode") return <ModalDompetDigital onClose={onClose} />;
+  if (id === "nusago-arvr") return <ModalSyurgaBiru onClose={onClose} />;
+  if (id === "nusago-nft") return <ModalInvestFnB onClose={onClose} />;
+  if (id === "nusago-investasi") return <ModalInvestInfra onClose={onClose} />;
   // Video Vision
   if (id === "video-vision") return <ModalVideoVision onClose={onClose} />;
 

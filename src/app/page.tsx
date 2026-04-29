@@ -3,6 +3,7 @@
 import TopBar from "@/components/nusaparadise/TopBar";
 import VideoHeroSlider from "@/components/nusaparadise/VideoHeroSlider";
 import HeroPeradaban from "@/components/nusaparadise/HeroPeradaban";
+import SectionNusaGo from "@/components/nusaparadise/sections/SectionNusaGo";
 import SectionWisata from "@/components/nusaparadise/sections/SectionWisata";
 import SectionInvestasi from "@/components/nusaparadise/sections/SectionInvestasi";
 import SectionEkosistem from "@/components/nusaparadise/sections/SectionEkosistem";
@@ -49,6 +50,7 @@ function Footer() {
             <div className="flex flex-col gap-2">
               {[
                 { label: "Eksplorasi Wisata Syurga", id: "wisata" },
+                { label: "NusaGo Platform", id: "nusago" },
                 { label: "Kampung Modal", id: "investasi" },
                 { label: "Ekosistem Pariwisata", id: "ekosistem-pariwisata" },
                 { label: "Standar & Sertifikasi", id: "sertifikasi" },
@@ -71,6 +73,7 @@ function Footer() {
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-4">Ekosistem</h4>
             <div className="flex flex-col gap-2">
               {[
+                "NusaGo — Digital Platform",
                 "KNBMP — Koperasi Nasional",
                 "JE-P3 — Jaringan Ekonomi",
                 "ASITA — Travel Agents",
@@ -152,6 +155,7 @@ export default function Home() {
       <main className="flex-1">
         <VideoHeroSlider />
         <HeroPeradaban />
+        <SectionNusaGo />
         <SectionWisata />
         <SectionInvestasi />
         <SectionEkosistem />

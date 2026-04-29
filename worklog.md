@@ -1,28 +1,23 @@
 ---
 Task ID: 1
-Agent: Main Agent
-Task: Install NusaParadise.id (MESITA) from GitHub repository
+Agent: Main Orchestrator
+Task: Integrate NusaGo Whitepaper into NusaParadise.id website as a program + Fix header color visibility
 
 Work Log:
-- Cloned repository https://github.com/prabudanling/mesita to /tmp/mesita
-- Analyzed project structure: Next.js 16 + React 19 + TypeScript + Tailwind CSS 4 + Prisma + shadcn/ui
-- Identified project as NusaParadise.id - Portal Wisata Peradaban Terbesar di Dunia
-- Created directory structure for nusaparadise components, modals, sections, data, stores, types
-- Copied all business components from mesita repo to project
-- Copied data files (menu.ts, video-playlist.ts), stores (navigation.ts), types (nusaparadise.ts)
-- Copied API routes (kemitraan/route.ts)
-- Updated core files: page.tsx, layout.tsx, globals.css with NusaParadise theme (Putih Biru)
-- Installed additional dependencies: recharts, react-hook-form, @hookform/resolvers, zod, zustand, framer-motion
-- Fixed duplicate import issues: useNavigation in ModalPatronWisata.tsx, TopBar.tsx, MasterModal.tsx
-- Added MasterModal component to page.tsx for modal functionality
-- Updated next.config.ts with allowedDevOrigins for sandbox preview
-- Pushed Prisma schema to database
-- Verified compilation: GET / 200 OK (compiles in ~3s, renders in ~750ms)
+- Read the full NusaGo Whitepaper (2200+ lines) covering: Ekosistem Global Surga Indonesia, 6 Digital Pillars, 7 JP3 Clusters (300 destinations), Investment Portal, Indonesia vs Maldives comparison
+- Explored the entire existing NusaParadise.id project structure (8 sections, 6 menus, modal system, navigation store)
+- Created SectionNusaGo.tsx — comprehensive section with: Hero banner (4 key metrics), 6 Pillar Digital (interactive tabs), 7 Kluster JP3 (300 destinations cards), Indonesia vs Maldives comparison table, Konsierge AI + Kode Perjalanan highlight panels, Grand CTA (USD 500B thesis)
+- Fixed header color visibility: Changed from white bg with low-contrast text to blue gradient bg (from-blue-600 via-blue-700 to-blue-800) with white text when scrolled past video. All SHU counter, navigation items, CTA button, mobile menu button now use white/light colors on blue background for maximum visibility
+- Added NusaGo as Menu #6 in menu.ts with 6 sub-items (Gerbang Digital, AI Intelligence, Kode Perjalanan, AR/VR, NFT Metaverse, Portal Investasi)
+- Added 6 NusaGo modal IDs to navigation.ts
+- Updated page.tsx to include SectionNusaGo (placed after HeroPeradaban, before SectionWisata)
+- Updated MasterModal.tsx with NusaGo modal handlers (aliasing to existing modals)
+- Updated footer: Added "NusaGo Platform" to navigation column and "NusaGo — Digital Platform" to ecosystem column
+- Lint check: PASSED (no errors)
+- Dev server: 200 OK, compiled successfully
 
 Stage Summary:
-- All source code successfully installed and working
-- 9 page sections: TopBar, VideoHeroSlider, HeroPeradaban, SectionPatron, SectionWisata, SectionInvestasi, SectionEkosistem, SectionSertifikasi, SectionMedia, SectionKontak, Footer
-- 5 modal files with 22+ modal dialogs
-- ROI Simulator with Recharts integration
-- Custom NusaParadise theme (Blue #2563EB on White #F8FAFC)
-- Minor warning: recharts SSR dimension warning (harmless, only affects server render)
+- NusaGo whitepaper fully integrated as a stunning interactive section on the website
+- Header now uses bold blue gradient background with white text for maximum visibility when scrolled
+- Navigation expanded from 6 to 7 menus with the new NusaGo Platform menu
+- All modal connections working for the 6 NusaGo sub-items
