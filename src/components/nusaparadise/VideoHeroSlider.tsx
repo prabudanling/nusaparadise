@@ -13,8 +13,7 @@ import {
 
 // ============================================================
 // YouTube Video Layer — Dynamic Precision Scaling
-// Calculates the MINIMUM scale to cover viewport (no over-zoom)
-// Plus forces a large iframe size to trigger HD quality from YouTube
+// Mobile-aware: uses object-cover approach for smaller screens
 // ============================================================
 function YouTubeLayer({
   video,
@@ -33,20 +32,17 @@ function YouTubeLayer({
       const cw = el.clientWidth;
       const ch = el.clientHeight;
 
-      // YouTube standard 16:9 aspect ratio
       const VW = 16;
       const VH = 9;
 
       // Minimum scale to cover the entire viewport (no black bars)
       const coverScale = Math.max(cw / VW, ch / VH);
 
-      // Force a large iframe to trigger YouTube HD/2K+ quality.
-      // YouTube serves quality based on the iframe element size.
-      // We ensure iframe is at least ~2560px wide (1440p hint).
-      const QUALITY_HINT_PX = 2560;
+      // On mobile (<768px), use a moderate quality hint to save bandwidth
+      const isMobile = cw < 768;
+      const QUALITY_HINT_PX = isMobile ? 1280 : 2560;
       const qualityScale = QUALITY_HINT_PX / VW;
 
-      // Use whichever is larger — ensures HD + full coverage
       const finalScale = Math.max(coverScale, qualityScale);
 
       const iw = VW * finalScale;
@@ -94,7 +90,7 @@ function YouTubeLayer({
 }
 
 // ============================================================
-// MP4 Video Layer — Cinematic Full Bleed
+// MP4 Video Layer — Cinematic Full Bleed (Mobile-Optimized)
 // ============================================================
 function MP4Layer({
   video,
@@ -141,12 +137,12 @@ function MP4Layer({
 }
 
 // ============================================================
-// Cinematic Vignette — Ultra Subtle Darkening at Edges Only
+// Cinematic Vignette — Mobile-friendly
 // ============================================================
 function CinematicVignette() {
   return (
     <div className="absolute inset-0 z-20 pointer-events-none">
-      {/* Subtle vignette — radial gradient darkening only at corners */}
+      {/* Subtle vignette */}
       <div
         className="absolute inset-0"
         style={{
@@ -154,18 +150,20 @@ function CinematicVignette() {
             "radial-gradient(ellipse 80% 70% at 50% 50%, transparent 50%, rgba(0,0,0,0.35) 100%)",
         }}
       />
-      {/* Ultra subtle bottom gradient for control visibility */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black/20 to-transparent" />
+      {/* Bottom gradient for control visibility */}
+      <div className="absolute bottom-0 left-0 right-0 h-32 sm:h-40 bg-gradient-to-t from-black/30 to-transparent" />
+      {/* Top gradient for header readability on mobile */}
+      <div className="absolute top-0 left-0 right-0 h-20 sm:h-24 bg-gradient-to-b from-black/40 to-transparent" />
     </div>
   );
 }
 
 // ============================================================
-// Film Grain Texture — Cinematic Warmth
+// Film Grain Texture — Cinematic Warmth (disabled on mobile for perf)
 // ============================================================
 function FilmGrain() {
   return (
-    <div className="absolute inset-0 z-[22] pointer-events-none opacity-[0.03]">
+    <div className="absolute inset-0 z-[22] pointer-events-none opacity-[0.03] hidden sm:block">
       <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
         <filter id="grain">
           <feTurbulence
@@ -182,19 +180,76 @@ function FilmGrain() {
 }
 
 // ============================================================
-// Letterbox Bars — Cinematic Movie Feel
+// Letterbox Bars — Hidden on mobile (saves precious screen space)
 // ============================================================
 function LetterboxBars() {
   return (
     <>
-      <div className="absolute top-0 left-0 right-0 h-[2.5vh] bg-black z-[25] pointer-events-none" />
-      <div className="absolute bottom-0 left-0 right-0 h-[2.5vh] bg-black z-[25] pointer-events-none" />
+      <div className="hidden sm:block absolute top-0 left-0 right-0 h-[2.5vh] bg-black z-[25] pointer-events-none" />
+      <div className="hidden sm:block absolute bottom-0 left-0 right-0 h-[2.5vh] bg-black z-[25] pointer-events-none" />
     </>
   );
 }
 
 // ============================================================
-// Ghost Controls — Appear Only on Hover
+// Mobile Touch Controls — Always partially visible on mobile
+// ============================================================
+function MobileTouchControls({
+  currentIndex,
+  totalSlides,
+  onGoPrev,
+  onGoNext,
+  onGoToSlide,
+}: {
+  currentIndex: number;
+  totalSlides: number;
+  onGoPrev: () => void;
+  onGoNext: () => void;
+  onGoToSlide: (i: number) => void;
+}) {
+  return (
+    <div className="absolute inset-0 z-30 sm:hidden">
+      {/* Touch areas — left/right halves for prev/next */}
+      <button
+        onClick={onGoPrev}
+        className="absolute left-0 top-0 bottom-0 w-1/3 z-10"
+        aria-label="Previous slide"
+      />
+      <button
+        onClick={onGoNext}
+        className="absolute right-0 top-0 bottom-0 w-1/3 z-10"
+        aria-label="Next slide"
+      />
+
+      {/* Bottom dots — always visible on mobile */}
+      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+        {Array.from({ length: totalSlides }).map((_, index) => (
+          <button
+            key={index}
+            onClick={() => onGoToSlide(index)}
+            className={cn(
+              "rounded-full transition-all duration-500",
+              index === currentIndex
+                ? "w-5 h-1 bg-white/60"
+                : "w-1 h-1 bg-white/30"
+            )}
+            aria-label={`Slide ${index + 1}`}
+          />
+        ))}
+      </div>
+
+      {/* Slide counter */}
+      <div className="absolute top-14 right-4 z-20">
+        <span className="text-[10px] text-white/40 font-mono tracking-widest">
+          {String(currentIndex + 1).padStart(2, "0")}/{String(totalSlides).padStart(2, "0")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Ghost Controls — Appear Only on Hover (Desktop)
 // ============================================================
 function GhostControls({
   isPlaying,
@@ -220,7 +275,7 @@ function GhostControls({
   onGoToSlide: (i: number) => void;
 }) {
   return (
-    <div className="absolute inset-0 z-30 pointer-events-none opacity-0 hover:opacity-100 transition-opacity duration-700 ease-out">
+    <div className="hidden sm:block absolute inset-0 z-30 pointer-events-none opacity-0 hover:opacity-100 transition-opacity duration-700 ease-out">
       {/* Left: Play/Mute */}
       <div className="absolute bottom-[3.5vh] left-6 sm:left-8 flex items-center gap-2 pointer-events-auto">
         <button
@@ -228,11 +283,7 @@ function GhostControls({
           className="flex items-center justify-center w-8 h-8 rounded-full bg-white/10 backdrop-blur-sm border border-white/10 text-white/70 hover:text-white hover:bg-white/20 transition-all duration-300"
           aria-label={isPlaying ? "Pause" : "Play"}
         >
-          <svg
-            className="size-3"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
+          <svg className="size-3" viewBox="0 0 24 24" fill="currentColor">
             {isPlaying ? (
               <rect x="6" y="4" width="4" height="16" rx="1" />
             ) : (
@@ -245,15 +296,7 @@ function GhostControls({
           className="flex items-center justify-center w-8 h-8 rounded-full bg-white/10 backdrop-blur-sm border border-white/10 text-white/70 hover:text-white hover:bg-white/20 transition-all duration-300"
           aria-label={isMuted ? "Unmute" : "Mute"}
         >
-          <svg
-            className="size-3"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
+          <svg className="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             {isMuted ? (
               <>
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -293,7 +336,7 @@ function GhostControls({
         </button>
       </div>
 
-      {/* Center: Minimal Dots */}
+      {/* Center: Dots */}
       <div className="absolute bottom-[3.5vh] left-1/2 -translate-x-1/2 flex items-center gap-2 pointer-events-auto">
         {Array.from({ length: totalSlides }).map((_, index) => (
           <button
@@ -310,7 +353,7 @@ function GhostControls({
         ))}
       </div>
 
-      {/* Slide counter — ultra minimal */}
+      {/* Slide counter */}
       <div className="absolute top-[3.5vh] right-6 sm:right-8 pointer-events-none">
         <span className="text-[10px] text-white/30 font-mono tracking-widest">
           {String(currentIndex + 1).padStart(2, "0")}/{String(totalSlides).padStart(2, "0")}
@@ -327,7 +370,7 @@ function ProgressLine({ progress }: { progress: number }) {
   return (
     <div className="absolute bottom-0 left-0 right-0 h-[2px] z-[26] pointer-events-none">
       <motion.div
-        className="h-full bg-white/25"
+        className="h-full bg-gradient-to-r from-cyan-400/60 via-white/40 to-cyan-400/60"
         style={{ width: `${progress}%` }}
         transition={{ duration: 0.15, ease: "linear" }}
       />
@@ -336,8 +379,51 @@ function ProgressLine({ progress }: { progress: number }) {
 }
 
 // ============================================================
-// VIDEO HERO SLIDER — Cinematic Full Bleed
-// Pure video experience. Zero text. Maximum impact.
+// Animated Title Overlay — Subtle destination name on video
+// ============================================================
+function SlideTitleOverlay({
+  slide,
+  isActive,
+}: {
+  slide: VideoSlide;
+  isActive: boolean;
+}) {
+  return (
+    <AnimatePresence>
+      {isActive && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="absolute bottom-10 sm:bottom-14 left-6 sm:left-10 z-[23] pointer-events-none max-w-xs sm:max-w-sm"
+        >
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="flex items-center gap-2 mb-2"
+          >
+            {slide.locationBadge && (
+              <span className="px-2 py-0.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/10 text-[9px] sm:text-[10px] font-medium text-white/70">
+                {slide.locationBadge}
+              </span>
+            )}
+          </motion.div>
+          <h3 className="text-lg sm:text-2xl lg:text-3xl font-bold text-white drop-shadow-lg leading-tight mb-1">
+            {slide.title}
+          </h3>
+          <p className="text-[10px] sm:text-xs text-white/50 leading-relaxed line-clamp-2">
+            {slide.subtitle}
+          </p>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+// ============================================================
+// VIDEO HERO SLIDER — Full Bleed + Mobile Optimized
 // ============================================================
 export default function VideoHeroSlider() {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -352,7 +438,6 @@ export default function VideoHeroSlider() {
   const slides = VIDEO_PLAYLIST;
   const totalSlides = slides.length;
 
-  // Reset & start progress timer
   const startTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (progressRef.current) clearInterval(progressRef.current);
@@ -403,7 +488,7 @@ export default function VideoHeroSlider() {
 
   return (
     <section
-      className="relative w-full h-[100vh] overflow-hidden bg-black cursor-none"
+      className="relative w-full h-[100vh] min-h-[500px] overflow-hidden bg-black"
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >
@@ -433,7 +518,25 @@ export default function VideoHeroSlider() {
       <FilmGrain />
       <LetterboxBars />
 
-      {/* Ghost Controls — Only on hover */}
+      {/* Slide Title Overlay — Visible on all devices */}
+      {slides.map((slide, index) => (
+        <SlideTitleOverlay
+          key={slide.id}
+          slide={slide}
+          isActive={index === currentIndex}
+        />
+      ))}
+
+      {/* Mobile Touch Controls — Always active on small screens */}
+      <MobileTouchControls
+        currentIndex={currentIndex}
+        totalSlides={totalSlides}
+        onGoPrev={goPrev}
+        onGoNext={goNext}
+        onGoToSlide={goToSlide}
+      />
+
+      {/* Desktop Ghost Controls — Only on hover */}
       <AnimatePresence>
         {isHovering && (
           <motion.div
@@ -462,17 +565,31 @@ export default function VideoHeroSlider() {
       {/* Ultra-Thin Progress Line */}
       <ProgressLine progress={progress} />
 
-      {/* Subtle Scroll Hint — Bottom Center, fades after first view */}
+      {/* Scroll Hint — Desktop */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 3, duration: 1 }}
-        className="absolute bottom-[4vh] left-1/2 -translate-x-1/2 z-[24] pointer-events-none"
+        className="hidden sm:block absolute bottom-[4vh] left-1/2 -translate-x-1/2 z-[24] pointer-events-none"
       >
         <motion.div
           animate={{ y: [0, 6, 0], opacity: [0.3, 0.6, 0.3] }}
           transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
           className="w-[1px] h-6 bg-white/40"
+        />
+      </motion.div>
+
+      {/* Scroll Hint — Mobile (more visible, shorter delay) */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.5, duration: 0.8 }}
+        className="sm:hidden absolute bottom-14 left-1/2 -translate-x-1/2 z-[24] pointer-events-none"
+      >
+        <motion.div
+          animate={{ y: [0, 5, 0], opacity: [0.2, 0.5, 0.2] }}
+          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          className="w-[1px] h-5 bg-white/30"
         />
       </motion.div>
     </section>

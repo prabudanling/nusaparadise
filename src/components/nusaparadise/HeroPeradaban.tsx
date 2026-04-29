@@ -261,11 +261,15 @@ export default function HeroPeradaban() {
   const { openModal } = useNavigation();
 
   return (
-    <section className="relative">
-      {/* Background ambient */}
+    <section className="relative overflow-hidden">
+      {/* Background ambient — enhanced with particle animations */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-blue-100/40 rounded-full blur-[120px] animate-float" />
         <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-cyan-50/60 rounded-full blur-[100px] animate-float" style={{ animationDelay: "-4s" }} />
+        {/* Subtle particle decorations */}
+        <div className="absolute top-20 right-10 w-2 h-2 bg-blue-300/30 rounded-full animate-particle-1" />
+        <div className="absolute top-40 left-20 w-1.5 h-1.5 bg-cyan-300/25 rounded-full animate-particle-2" />
+        <div className="absolute bottom-32 right-1/3 w-1 h-1 bg-blue-400/20 rounded-full animate-particle-1" style={{ animationDelay: "-6s" }} />
       </div>
 
       <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20 pb-16">
@@ -298,21 +302,27 @@ export default function HeroPeradaban() {
                 { value: "1.300", label: "Bahasa Daerah", icon: "🗣️" },
                 { value: "6.016+", label: "Desa Wisata", icon: "🏘️" },
                 { value: "50 Jt", label: "Target Wisman 2045", icon: "✈️" },
-              ].map((item) => (
-                <div key={item.label} className="bg-white rounded-xl px-3 py-3 text-center border border-slate-100 shadow-sm">
+              ].map((item, i) => (
+                <motion.div
+                  key={item.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
+                  className="bg-white rounded-xl px-3 py-3 text-center border border-slate-100 shadow-sm hover-lift cursor-default"
+                >
                   <span className="text-lg">{item.icon}</span>
                   <div className="font-mono text-xl sm:text-2xl font-bold text-blue-600 tabular-nums mt-1">{item.value}</div>
                   <div className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5">{item.label}</div>
-                </div>
+                </motion.div>
               ))}
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 mt-2 justify-center">
-              <button onClick={() => document.getElementById('wisata')?.scrollIntoView({ behavior: 'smooth' })} className="group relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02]">
+              <button onClick={() => document.getElementById('wisata')?.scrollIntoView({ behavior: 'smooth' })} className="group relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02] hover-lift animate-gradient">
                 <span className="relative z-10">Jelajahi Peradaban →</span>
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               </button>
-              <button onClick={() => openModal('video-vision')} className="rounded-xl bg-white border border-slate-200 px-6 py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-blue-200 transition-all duration-300 flex items-center gap-2">
+              <button onClick={() => openModal('video-vision')} className="rounded-xl bg-white border border-slate-200 px-6 py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-blue-200 transition-all duration-300 flex items-center gap-2 hover-lift">
                 <Eye className="size-4" />
                 <span>Tonton Video Vision</span>
               </button>
@@ -365,11 +375,18 @@ export default function HeroPeradaban() {
             ].map((stat, i) => {
               const Icon = stat.icon;
               return (
-                <div key={stat.label} className="bg-white rounded-xl px-4 py-5 text-center border border-slate-100 shadow-sm hover:shadow-md hover:border-blue-200 transition-all duration-300">
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 15 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: i * 0.1 }}
+                  className="bg-white rounded-xl px-4 py-5 text-center border border-slate-100 shadow-sm hover:shadow-md hover:border-blue-200 transition-all duration-300 hover-lift"
+                >
                   <Icon className="size-5 text-blue-500 mx-auto mb-2" />
                   <div className="font-mono text-2xl sm:text-3xl font-bold text-slate-800 tabular-nums">{stat.value}</div>
                   <div className="text-[11px] sm:text-xs text-slate-500 mt-1">{stat.label}</div>
-                </div>
+                </motion.div>
               );
             })}
           </motion.div>
@@ -398,11 +415,15 @@ export default function HeroPeradaban() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-700 p-8 sm:p-10 text-center"
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-700 p-8 sm:p-10 text-center animate-gradient"
           >
             {/* Decorative circles */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3" />
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/4" />
+            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3 animate-particle-1" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/4 animate-particle-2" />
+            {/* Shimmer line decoration */}
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent">
+              <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer-line" />
+            </div>
 
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 mb-4">
