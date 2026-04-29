@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Volume2, VolumeX, ChevronDown } from "lucide-react";
 import { YouTubeEmbed } from "@next/third-parties/google";
@@ -10,7 +10,7 @@ import {
 } from "@/data/video-hero";
 
 // ============================================================
-// YouTube Player API Types (for post-activation control)
+// YouTube Player API Types
 // ============================================================
 interface YTPlayer {
   playVideo: () => void;
@@ -21,17 +21,27 @@ interface YTPlayer {
   setVolume: (vol: number) => void;
   getPlayerState: () => number;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+}
+
+interface YTPlayerEvent {
+  target: YTPlayer;
+  data: number;
 }
 
 declare global {
   interface Window {
     YT: {
       Player: new (
-        elementId: string | HTMLElement,
+        elementOrId: string | HTMLElement,
         config: {
-          videoId: string;
+          videoId?: string;
           playerVars?: Record<string, string | number>;
-          events?: Record<string, (event: { target: YTPlayer; data: number }) => void>;
+          events?: {
+            onReady?: (event: { target: YTPlayer }) => void;
+            onStateChange?: (event: YTPlayerEvent) => void;
+            onError?: (event: YTPlayerEvent) => void;
+          };
         }
       ) => YTPlayer;
       PlayerState: {
@@ -43,11 +53,19 @@ declare global {
         UNSTARTED: number;
       };
     };
+    onYouTubeIframeAPIReady: (() => void) | undefined;
   }
 }
 
+// YT PlayerState constants (in case API hasn't loaded yet)
+const YT_PLAYING = 1;
+const YT_PAUSED = 2;
+const YT_ENDED = 0;
+const YT_BUFFERING = 3;
+const YT_UNSTARTED = -1;
+
 // ============================================================
-// Floating Particles — Elegant ambient decoration
+// Floating Particles
 // ============================================================
 function FloatingParticles() {
   const particles = Array.from({ length: 6 }, (_, i) => ({
@@ -65,23 +83,9 @@ function FloatingParticles() {
         <motion.div
           key={p.id}
           className="absolute rounded-full bg-white/10"
-          style={{
-            width: p.size,
-            height: p.size,
-            left: `${p.x}%`,
-            top: `${p.y}%`,
-          }}
-          animate={{
-            y: [0, -30, 0],
-            opacity: [0.1, 0.3, 0.1],
-            scale: [1, 1.3, 1],
-          }}
-          transition={{
-            duration: p.duration,
-            repeat: Infinity,
-            delay: p.delay,
-            ease: "easeInOut",
-          }}
+          style={{ width: p.size, height: p.size, left: `${p.x}%`, top: `${p.y}%` }}
+          animate={{ y: [0, -30, 0], opacity: [0.1, 0.3, 0.1], scale: [1, 1.3, 1] }}
+          transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: "easeInOut" }}
         />
       ))}
     </div>
@@ -89,23 +93,68 @@ function FloatingParticles() {
 }
 
 // ============================================================
-// YouTube Background Video — Using @next/third-parties/google
-// YouTubeEmbed component with programmatic auto-activation
+// Load YouTube IFrame API — returns a promise that resolves
+// when window.YT.Player is available
+// ============================================================
+let ytApiPromise: Promise<void> | null = null;
+
+function loadYTApi(): Promise<void> {
+  if (ytApiPromise) return ytApiPromise;
+
+  ytApiPromise = new Promise((resolve) => {
+    // Already loaded?
+    if (window.YT?.Player) {
+      resolve();
+      return;
+    }
+
+    // Save existing callback
+    const prevCb = window.onYouTubeIframeAPIReady;
+
+    window.onYouTubeIframeAPIReady = () => {
+      if (prevCb) prevCb();
+      resolve();
+    };
+
+    // Inject script if not present
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      s.async = true;
+      document.head.appendChild(s);
+    }
+  });
+
+  return ytApiPromise;
+}
+
+// ============================================================
+// YouTube Background Video
+//
+// Uses @next/third-parties/google YouTubeEmbed for Web Vitals
+// + YouTube IFrame Player API for reliable autoplay control
 //
 // Strategy:
-//   Mobile  → CONTAIN (full frame visible, no crop)
-//   Desktop → COVER (cinematic full-bleed)
-//   Auto-activates lite-youtube after mount for autoplay
+//   1. YouTubeEmbed renders <lite-youtube> (fast LCP)
+//   2. On mount → auto-activate lite-youtube
+//   3. After iframe appears → load YT API & attach YT.Player
+//   4. YT.Player gives full control: play/pause/mute/loop/seek
+//   5. Heartbeat + visibility change → auto-restart if paused
+//   6. Mobile: CONTAIN (full frame), Desktop: COVER (cinematic)
 // ============================================================
 function YouTubeBackground() {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [isActivated, setIsActivated] = useState(false);
+  const playerRef = useRef<YTPlayer | null>(null);
+  const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activatedRef = useRef(false);
+  const playerAttachedRef = useRef(false);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [showPlayBtn, setShowPlayBtn] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
-  const ytPlayerRef = useRef<YTPlayer | null>(null);
 
-  // Responsive detection
+  // ---- Responsive ----
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
     check();
@@ -113,143 +162,246 @@ function YouTubeBackground() {
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  // Auto-activate the lite-youtube element after scripts load
+  // ---- Step 1: Auto-activate lite-youtube after mount ----
   useEffect(() => {
     let cancelled = false;
+    let attempts = 0;
 
-    const tryActivate = () => {
-      if (cancelled) return;
+    const tryActivate = (): boolean => {
+      if (cancelled || activatedRef.current) return true;
 
-      const liteEl = wrapperRef.current?.querySelector("lite-youtube") as HTMLElement & {
-        activate?: () => void;
-        neutraliseFrame?: () => void;
-      } | null;
+      const liteEl = wrapperRef.current?.querySelector("lite-youtube") as
+        | (HTMLElement & { activate?: () => void })
+        | null;
 
       if (liteEl && typeof liteEl.activate === "function") {
-        // Auto-activate: triggers iframe creation + autoplay (muted)
         liteEl.activate();
-        setIsActivated(true);
+        activatedRef.current = true;
         return true;
       }
       return false;
     };
 
-    // Try immediately (in case script already loaded)
-    if (tryActivate()) return;
+    // Try immediately
+    if (tryActivate()) {
+      // activated right away
+    } else {
+      // Poll every 200ms up to 20 attempts (4 seconds)
+      const interval = setInterval(() => {
+        attempts++;
+        if (tryActivate() || attempts >= 20) {
+          clearInterval(interval);
+        }
+      }, 200);
 
-    // Wait for lite-youtube custom element to be defined
-    const checkInterval = setInterval(() => {
-      if (tryActivate()) {
-        clearInterval(checkInterval);
+      // Also use customElements.whenDefined
+      if (typeof customElements !== "undefined") {
+        customElements.whenDefined("lite-youtube").then(() => {
+          if (!cancelled) tryActivate();
+        });
       }
-    }, 300);
 
-    // Also listen for customElements.whenDefined
-    if (typeof customElements !== "undefined") {
-      customElements.whenDefined("lite-youtube").then(() => {
-        if (!cancelled) tryActivate();
-      });
+      return () => {
+        cancelled = true;
+        clearInterval(interval);
+      };
     }
+  }, []);
 
-    // Timeout: stop trying after 15 seconds
-    setTimeout(() => {
-      clearInterval(checkInterval);
-    }, 15000);
+  // ---- Step 2: After activation, wait for iframe, attach YT.Player ----
+  useEffect(() => {
+    let cancelled = false;
+
+    const tryAttachPlayer = async () => {
+      if (cancelled || playerAttachedRef.current) return;
+
+      // Wait for iframe to appear
+      const iframe = wrapperRef.current?.querySelector("iframe");
+      if (!iframe) return;
+
+      // Load YT IFrame API
+      try {
+        await loadYTApi();
+      } catch {
+        return;
+      }
+
+      if (cancelled || playerAttachedRef.current) return;
+
+      // Attach YT.Player to the EXISTING iframe (not creating a new one)
+      try {
+        const player = new window.YT.Player(iframe, {
+          events: {
+            onReady: (event: { target: YTPlayer }) => {
+              // Force mute + play on ready
+              event.target.mute();
+              event.target.playVideo();
+              playerRef.current = event.target;
+              playerAttachedRef.current = true;
+              setIsPlaying(true);
+              setShowPlayBtn(false);
+            },
+            onStateChange: (event: YTPlayerEvent) => {
+              const state = event.data;
+
+              if (state === YT_PLAYING) {
+                setIsPlaying(true);
+                setShowPlayBtn(false);
+              } else if (state === YT_PAUSED) {
+                // Auto-restart: video paused unexpectedly → play again
+                setIsPlaying(false);
+                setTimeout(() => {
+                  if (playerRef.current && !cancelled) {
+                    try {
+                      playerRef.current.playVideo();
+                    } catch {
+                      // ignore
+                    }
+                  }
+                }, 500);
+              } else if (state === YT_ENDED) {
+                // Loop: seek to start and play
+                setIsPlaying(false);
+                setTimeout(() => {
+                  if (playerRef.current && !cancelled) {
+                    try {
+                      playerRef.current.seekTo(0, true);
+                      playerRef.current.playVideo();
+                    } catch {
+                      // ignore
+                    }
+                  }
+                }, 200);
+              } else if (state === YT_BUFFERING) {
+                // Buffering is fine, just note it
+              }
+            },
+            onError: (event: YTPlayerEvent) => {
+              console.warn("YT Player error:", event.data);
+              // Retry play after error
+              setTimeout(() => {
+                if (playerRef.current && !cancelled) {
+                  try {
+                    playerRef.current.mute();
+                    playerRef.current.playVideo();
+                  } catch {
+                    // ignore
+                  }
+                }
+              }, 3000);
+            },
+          },
+        });
+
+        // Store ref as backup (onReady will set it properly)
+        if (!playerRef.current) {
+          playerRef.current = player;
+        }
+      } catch (err) {
+        console.warn("Failed to attach YT Player:", err);
+      }
+    };
+
+    // Poll for iframe after activation
+    const pollInterval = setInterval(() => {
+      if (cancelled || playerAttachedRef.current) {
+        clearInterval(pollInterval);
+        return;
+      }
+      tryAttachPlayer();
+    }, 500);
+
+    // Stop polling after 20 seconds
+    setTimeout(() => clearInterval(pollInterval), 20000);
 
     return () => {
       cancelled = true;
-      clearInterval(checkInterval);
+      clearInterval(pollInterval);
     };
   }, []);
 
-  // After activation, monitor playback via YouTube IFrame API
+  // ---- Step 3: Heartbeat — ensure video keeps playing ----
   useEffect(() => {
-    if (!isActivated) return;
-
-    const tryConnectPlayer = () => {
-      const iframe = wrapperRef.current?.querySelector("iframe");
-      if (!iframe) return false;
-
-      // If YT API is available, create a player instance for control
-      if (window.YT && window.YT.Player) {
-        try {
-          // The lite-youtube already created the iframe, just attach to it
-          const player = new window.YT.Player(iframe, {
-            events: {
-              onStateChange: (event: { target: YTPlayer; data: number }) => {
-                if (event.data === window.YT.PlayerState.PLAYING) {
-                  setIsPlaying(true);
-                } else if (event.data === window.YT.PlayerState.PAUSED) {
-                  setIsPlaying(false);
-                } else if (event.data === window.YT.PlayerState.ENDED) {
-                  // Loop: restart
-                  event.target.seekTo(0, true);
-                  event.target.playVideo();
-                }
-              },
-            },
-          });
-          ytPlayerRef.current = player;
-          return true;
-        } catch {
-          return false;
-        }
-      }
-      // If no YT API yet, just mark as playing optimistically
-      setIsPlaying(true);
-      return true;
-    };
-
-    const connectInterval = setInterval(() => {
-      if (tryConnectPlayer()) {
-        clearInterval(connectInterval);
-      }
-    }, 500);
-
-    setTimeout(() => clearInterval(connectInterval), 10000);
-
-    return () => clearInterval(connectInterval);
-  }, [isActivated]);
-
-  // Toggle mute/unmute
-  const toggleMute = () => {
-    if (ytPlayerRef.current) {
+    heartbeatRef.current = setInterval(() => {
+      if (!playerRef.current) return;
       try {
-        if (isMuted) {
-          ytPlayerRef.current.unMute();
-          ytPlayerRef.current.setVolume(30);
-        } else {
-          ytPlayerRef.current.mute();
+        const state = playerRef.current.getPlayerState();
+        // If not playing and not buffering, restart
+        if (state !== YT_PLAYING && state !== YT_BUFFERING) {
+          playerRef.current.mute();
+          playerRef.current.playVideo();
         }
       } catch {
-        // Player not ready yet
+        // player not ready
+      }
+    }, 5000); // Check every 5 seconds
+
+    return () => {
+      if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+    };
+  }, []);
+
+  // ---- Step 4: Visibility change — re-play when tab becomes visible ----
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && playerRef.current) {
+        try {
+          const state = playerRef.current.getPlayerState();
+          if (state !== YT_PLAYING && state !== YT_BUFFERING) {
+            playerRef.current.mute();
+            playerRef.current.playVideo();
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  // ---- Controls ----
+  const toggleMute = () => {
+    if (playerRef.current) {
+      try {
+        if (isMuted) {
+          playerRef.current.unMute();
+          playerRef.current.setVolume(30);
+        } else {
+          playerRef.current.mute();
+        }
+      } catch {
+        // ignore
       }
     }
     setIsMuted(!isMuted);
   };
 
-  // Manual play button click (fallback)
   const handlePlayClick = () => {
-    const liteEl = wrapperRef.current?.querySelector("lite-youtube") as HTMLElement & {
-      activate?: () => void;
-    } | null;
-    if (liteEl && typeof liteEl.activate === "function") {
+    // Try activating lite-youtube first
+    const liteEl = wrapperRef.current?.querySelector("lite-youtube") as
+      | (HTMLElement & { activate?: () => void })
+      | null;
+    if (liteEl && typeof liteEl.activate === "function" && !activatedRef.current) {
       liteEl.activate();
-      setIsActivated(true);
+      activatedRef.current = true;
     }
-    if (ytPlayerRef.current) {
+    // Then try YT Player
+    if (playerRef.current) {
       try {
-        ytPlayerRef.current.mute();
-        ytPlayerRef.current.playVideo();
+        playerRef.current.mute();
+        playerRef.current.playVideo();
       } catch {
         // ignore
       }
     }
+    setShowPlayBtn(false);
   };
 
   const thumbnailUrl = getYouTubeThumbnail(VIDEO_HERO.videoId);
 
-  // Build YouTube params string (URL query format)
+  // YouTube params for YouTubeEmbed
   const ytParams = [
     "mute=1",
     "loop=1",
@@ -258,7 +410,6 @@ function YouTubeBackground() {
     "modestbranding=1",
     "rel=0",
     "iv_load_policy=3",
-    "showinfo=0",
   ].join("&");
 
   return (
@@ -274,28 +425,15 @@ function YouTubeBackground() {
       {/* YouTubeEmbed wrapper — responsive positioning */}
       <div
         className={`absolute z-[1] ${
-          isMobile
-            ? "inset-x-0 top-1/2 -translate-y-1/2" // Mobile: contain, centered
-            : "inset-0" // Desktop: cover, full viewport
+          isMobile ? "inset-x-0 top-1/2 -translate-y-1/2" : "inset-0"
         }`}
         style={
           isMobile
-            ? {
-                // Mobile CONTAIN: width = 100%, height = auto (16:9)
-                width: "100%",
-                aspectRatio: "16 / 9",
-              }
-            : {
-                // Desktop COVER: scale up to fill viewport
-                width: "100vw",
-                height: "100vh",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }
+            ? { width: "100%", aspectRatio: "16 / 9" }
+            : { width: "100vw", height: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }
         }
       >
-        {/* Desktop: scale container to cover (like object-cover) */}
+        {/* Desktop: cover scaling */}
         {!isMobile && (
           <style
             dangerouslySetInnerHTML={{
@@ -309,7 +447,7 @@ function YouTubeBackground() {
                   position: absolute !important;
                   top: 50% !important;
                   left: 50% !important;
-                  width: 177.78vh !important; /* 100vh * 16/9 */
+                  width: 177.78vh !important;
                   height: 100vh !important;
                   transform: translate(-50%, -50%) !important;
                   padding-bottom: 0 !important;
@@ -330,7 +468,7 @@ function YouTubeBackground() {
           />
         )}
 
-        {/* Mobile: scale container for contain */}
+        {/* Mobile: contain scaling */}
         {isMobile && (
           <style
             dangerouslySetInnerHTML={{
@@ -370,15 +508,11 @@ function YouTubeBackground() {
         />
       </div>
 
-      {/* Mobile letterbox bars — elegant gradient fills above/below video */}
+      {/* Mobile letterbox bars */}
       {isMobile && isPlaying && (
         <>
-          <div
-            className="absolute top-0 left-0 right-0 z-[5] bg-gradient-to-b from-black via-black/95 to-transparent pointer-events-none"
-          />
-          <div
-            className="absolute bottom-0 left-0 right-0 z-[5] bg-gradient-to-t from-black via-black/95 to-transparent pointer-events-none"
-          />
+          <div className="absolute top-0 left-0 right-0 z-[5] bg-gradient-to-b from-black via-black/95 to-transparent pointer-events-none" />
+          <div className="absolute bottom-0 left-0 right-0 z-[5] bg-gradient-to-t from-black via-black/95 to-transparent pointer-events-none" />
         </>
       )}
 
@@ -387,27 +521,23 @@ function YouTubeBackground() {
         <div className="absolute inset-0 z-[6] pointer-events-none">
           <div
             className="absolute left-0 top-0 bottom-0 w-[2px] animate-pulse"
-            style={{
-              background: "linear-gradient(to bottom, transparent, rgba(37,99,235,0.6), transparent)",
-            }}
+            style={{ background: "linear-gradient(to bottom, transparent, rgba(37,99,235,0.6), transparent)" }}
           />
           <div
             className="absolute right-0 top-0 bottom-0 w-[2px] animate-pulse"
-            style={{
-              background: "linear-gradient(to bottom, transparent, rgba(37,99,235,0.6), transparent)",
-              animationDelay: "1s",
-            }}
+            style={{ background: "linear-gradient(to bottom, transparent, rgba(37,99,235,0.6), transparent)", animationDelay: "1s" }}
           />
         </div>
       )}
 
-      {/* Manual play overlay — shown if auto-activation hasn't happened yet */}
+      {/* Play button overlay — shown until video starts playing */}
       <AnimatePresence>
-        {!isActivated && (
+        {showPlayBtn && (
           <motion.button
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
             onClick={handlePlayClick}
             className="absolute inset-0 z-[10] flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm cursor-pointer"
           >
@@ -425,17 +555,13 @@ function YouTubeBackground() {
         )}
       </AnimatePresence>
 
-      {/* Sound toggle button */}
-      {isActivated && (
+      {/* Sound toggle */}
+      {!showPlayBtn && (
         <button
           onClick={toggleMute}
           className="absolute top-4 right-4 z-[25] w-9 h-9 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 flex items-center justify-center transition-all duration-300 hover:bg-black/50 hover:border-white/20 cursor-pointer"
         >
-          {isMuted ? (
-            <VolumeX className="size-4 text-white/70" />
-          ) : (
-            <Volume2 className="size-4 text-white/70" />
-          )}
+          {isMuted ? <VolumeX className="size-4 text-white/70" /> : <Volume2 className="size-4 text-white/70" />}
         </button>
       )}
     </div>
@@ -443,25 +569,22 @@ function YouTubeBackground() {
 }
 
 // ============================================================
-// Cinematic Overlays — Smart for mobile vs desktop
+// Cinematic Overlays
 // ============================================================
 function CinematicOverlay({ isMobile }: { isMobile: boolean }) {
   return (
     <div className="absolute inset-0 z-20 pointer-events-none">
       {isMobile ? (
         <>
-          {/* Mobile: lighter overlays so video frame stays visible */}
           <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
         </>
       ) : (
         <>
-          {/* Desktop: cinematic vignette + gradients */}
           <div
             className="absolute inset-0"
             style={{
-              background:
-                "radial-gradient(ellipse 80% 70% at 50% 50%, transparent 50%, rgba(0,0,0,0.4) 100%)",
+              background: "radial-gradient(ellipse 80% 70% at 50% 50%, transparent 50%, rgba(0,0,0,0.4) 100%)",
             }}
           />
           <div className="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-black/50 via-black/20 to-transparent" />
@@ -473,16 +596,12 @@ function CinematicOverlay({ isMobile }: { isMobile: boolean }) {
 }
 
 // ============================================================
-// Title Overlay — Adaptive for mobile vs desktop
+// Title Overlay
 // ============================================================
 function TitleOverlay({ isMobile }: { isMobile: boolean }) {
   return (
     <div className="absolute inset-0 z-[23] pointer-events-none flex items-end">
-      <div
-        className={`w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 ${
-          isMobile ? "pb-24 sm:pb-20" : "pb-16 sm:pb-20"
-        }`}
-      >
+      <div className={`w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 ${isMobile ? "pb-24 sm:pb-20" : "pb-16 sm:pb-20"}`}>
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -505,14 +624,9 @@ function TitleOverlay({ isMobile }: { isMobile: boolean }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.6 }}
             className={`font-bold text-white leading-tight mb-2 sm:mb-3 ${
-              isMobile
-                ? "text-xl sm:text-2xl"
-                : "text-2xl sm:text-3xl lg:text-4xl xl:text-5xl"
+              isMobile ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl lg:text-4xl xl:text-5xl"
             }`}
-            style={{
-              textShadow:
-                "0 2px 20px rgba(0,0,0,0.5), 0 0 40px rgba(37,99,235,0.15)",
-            }}
+            style={{ textShadow: "0 2px 20px rgba(0,0,0,0.5), 0 0 40px rgba(37,99,235,0.15)" }}
           >
             {VIDEO_HERO.title}
           </motion.h2>
@@ -520,11 +634,7 @@ function TitleOverlay({ isMobile }: { isMobile: boolean }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8, delay: 1 }}
-            className={`text-white/50 leading-relaxed max-w-lg ${
-              isMobile
-                ? "text-[11px] sm:text-xs"
-                : "text-xs sm:text-sm lg:text-base"
-            }`}
+            className={`text-white/50 leading-relaxed max-w-lg ${isMobile ? "text-[11px] sm:text-xs" : "text-xs sm:text-sm lg:text-base"}`}
           >
             {VIDEO_HERO.subtitle}
           </motion.p>
@@ -535,7 +645,7 @@ function TitleOverlay({ isMobile }: { isMobile: boolean }) {
 }
 
 // ============================================================
-// Scroll Hint — Animated chevron
+// Scroll Hint
 // ============================================================
 function ScrollHint() {
   return (
@@ -545,13 +655,8 @@ function ScrollHint() {
       transition={{ delay: 2.5, duration: 0.8 }}
       className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[24] pointer-events-none flex flex-col items-center gap-1"
     >
-      <span className="text-[9px] text-white/30 tracking-widest uppercase font-medium">
-        Scroll
-      </span>
-      <motion.div
-        animate={{ y: [0, 4, 0] }}
-        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-      >
+      <span className="text-[9px] text-white/30 tracking-widest uppercase font-medium">Scroll</span>
+      <motion.div animate={{ y: [0, 4, 0] }} transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}>
         <ChevronDown className="size-4 text-white/30" />
       </motion.div>
     </motion.div>
@@ -560,8 +665,6 @@ function ScrollHint() {
 
 // ============================================================
 // VIDEO HERO — Main Export
-// Using @next/third-parties/google YouTubeEmbed
-// Mobile: CONTAIN (full frame), Desktop: COVER (cinematic)
 // ============================================================
 export default function VideoHeroSlider() {
   const [isMobile, setIsMobile] = useState(false);
@@ -579,19 +682,10 @@ export default function VideoHeroSlider() {
       className="relative w-full overflow-hidden bg-black"
       style={{ height: "100vh", minHeight: isMobile ? "100dvh" : "600px" }}
     >
-      {/* YouTube Background Video — @next/third-parties/google */}
       <YouTubeBackground />
-
-      {/* Floating Particles */}
       <FloatingParticles />
-
-      {/* Cinematic Overlays */}
       <CinematicOverlay isMobile={isMobile} />
-
-      {/* Title Overlay */}
       <TitleOverlay isMobile={isMobile} />
-
-      {/* Scroll Hint */}
       <ScrollHint />
     </section>
   );
