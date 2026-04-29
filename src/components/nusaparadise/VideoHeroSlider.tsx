@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Play, ChevronDown } from "lucide-react";
-import { YouTubeEmbed } from "@next/third-parties/google";
 import {
   VIDEO_HERO,
   getYouTubeThumbnail,
@@ -38,189 +37,108 @@ function FloatingParticles() {
 }
 
 // ============================================================
-// YouTube Background Video
-// Uses @next/third-parties/google YouTubeEmbed
-// Simple: just auto-activate lite-youtube, nothing else
+// YouTube Background Video — Simple & Reliable
+// Direct iframe with youtube-nocookie.com for privacy
+// Mobile: CONTAIN (full frame), Desktop: COVER (cinematic)
 // ============================================================
 function YouTubeBackground() {
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const activatedRef = useRef(false);
-
-  const [isPlaying, setIsPlaying] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [iframeStyle, setIframeStyle] = useState<React.CSSProperties>({});
+  const [isLoaded, setIsLoaded] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Responsive
+  // Calculate iframe size
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+    const calc = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const cw = el.clientWidth;
+      const ch = el.clientHeight;
+      const mobile = cw < 768;
+      setIsMobile(mobile);
 
-  // Auto-activate lite-youtube after mount — this triggers iframe + autoplay
-  useEffect(() => {
-    let attempts = 0;
+      const VW = 16;
+      const VH = 9;
 
-    const tryActivate = (): boolean => {
-      if (activatedRef.current) return true;
-
-      const liteEl = wrapperRef.current?.querySelector("lite-youtube") as
-        | (HTMLElement & { activate?: () => void })
-        | null;
-
-      if (liteEl && typeof liteEl.activate === "function") {
-        liteEl.activate();
-        activatedRef.current = true;
-        setIsPlaying(true);
-        return true;
+      if (mobile) {
+        // CONTAIN: full frame visible, no crop
+        const scale = Math.min(cw / VW, ch / VH);
+        const iw = VW * scale;
+        const ih = VH * scale;
+        setIframeStyle({
+          width: `${iw}px`,
+          height: `${ih}px`,
+          position: "absolute",
+          left: `${(cw - iw) / 2}px`,
+          top: `${(ch - ih) / 2}px`,
+          border: "none",
+        });
+      } else {
+        // COVER: cinematic full-bleed, no black bars
+        const coverScale = Math.max(cw / VW, ch / VH);
+        // Quality hint for higher resolution
+        const qualityScale = 2560 / VW;
+        const finalScale = Math.max(coverScale, qualityScale);
+        const iw = VW * finalScale;
+        const ih = VH * finalScale;
+        setIframeStyle({
+          width: `${iw}px`,
+          height: `${ih}px`,
+          position: "absolute",
+          left: `${(cw - iw) / 2}px`,
+          top: `${(ch - ih) / 2}px`,
+          border: "none",
+        });
       }
-      return false;
     };
 
-    // Try immediately
-    if (tryActivate()) return;
-
-    // Poll every 300ms for up to ~6 seconds (20 attempts)
-    const interval = setInterval(() => {
-      attempts++;
-      if (tryActivate() || attempts >= 20) {
-        clearInterval(interval);
-      }
-    }, 300);
-
-    // Also use customElements.whenDefined for instant activation
-    if (typeof customElements !== "undefined") {
-      customElements.whenDefined("lite-youtube").then(() => {
-        tryActivate();
-      });
-    }
-
-    return () => clearInterval(interval);
+    calc();
+    window.addEventListener("resize", calc);
+    return () => window.removeEventListener("resize", calc);
   }, []);
 
-  // Manual play fallback
-  const handlePlayClick = () => {
-    const liteEl = wrapperRef.current?.querySelector("lite-youtube") as
-      | (HTMLElement & { activate?: () => void })
-      | null;
-    if (liteEl && typeof liteEl.activate === "function") {
-      liteEl.activate();
-      activatedRef.current = true;
-      setIsPlaying(true);
-    }
-  };
+  // Build embed URL — autoplay, muted, loop, no controls
+  const embedUrl = `https://www.youtube-nocookie.com/embed/${VIDEO_HERO.videoId}?${new URLSearchParams({
+    autoplay: "1",
+    mute: "1",
+    controls: "0",
+    showinfo: "0",
+    rel: "0",
+    modestbranding: "1",
+    iv_load_policy: "3",
+    fs: "0",
+    disablekb: "1",
+    playlist: VIDEO_HERO.videoId,
+    loop: "1",
+    playsinline: "1",
+  }).toString()}`;
 
   const thumbnailUrl = getYouTubeThumbnail(VIDEO_HERO.videoId);
 
-  // YouTube params — autoplay always forced by lite-youtube, playsinline always forced
-  const ytParams = [
-    "mute=1",
-    "loop=1",
-    `playlist=${VIDEO_HERO.videoId}`,
-    "controls=0",
-    "modestbranding=1",
-    "rel=0",
-    "iv_load_policy=3",
-  ].join("&");
-
   return (
-    <div ref={wrapperRef} className="absolute inset-0 overflow-hidden">
+    <div ref={containerRef} className="absolute inset-0">
       {/* Poster thumbnail */}
       <div
-        className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 z-[2] ${
-          isPlaying ? "opacity-0" : "opacity-100"
+        className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ${
+          isLoaded ? "opacity-0" : "opacity-100"
         }`}
         style={{ backgroundImage: `url(${thumbnailUrl})` }}
       />
 
-      {/* YouTubeEmbed wrapper */}
-      <div
-        className={`absolute z-[1] ${
-          isMobile ? "inset-x-0 top-1/2 -translate-y-1/2" : "inset-0"
-        }`}
-        style={
-          isMobile
-            ? { width: "100%", aspectRatio: "16 / 9" }
-            : { width: "100vw", height: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }
-        }
-      >
-        {/* Desktop: cover scaling */}
-        {!isMobile && (
-          <style
-            dangerouslySetInnerHTML={{
-              __html: `
-                [data-ntpc="YouTubeEmbed"] {
-                  width: 100vw !important;
-                  height: 100vh !important;
-                  overflow: hidden !important;
-                }
-                [data-ntpc="YouTubeEmbed"] lite-youtube {
-                  position: absolute !important;
-                  top: 50% !important;
-                  left: 50% !important;
-                  width: 177.78vh !important;
-                  height: 100vh !important;
-                  transform: translate(-50%, -50%) !important;
-                  padding-bottom: 0 !important;
-                  background-size: cover !important;
-                }
-                [data-ntpc="YouTubeEmbed"] lite-youtube .lyt-playbtn {
-                  display: none !important;
-                }
-                [data-ntpc="YouTubeEmbed"] lite-youtube iframe {
-                  position: absolute !important;
-                  top: 0 !important;
-                  left: 0 !important;
-                  width: 100% !important;
-                  height: 100% !important;
-                }
-              `,
-            }}
-          />
-        )}
-
-        {/* Mobile: contain scaling */}
-        {isMobile && (
-          <style
-            dangerouslySetInnerHTML={{
-              __html: `
-                [data-ntpc="YouTubeEmbed"] {
-                  width: 100% !important;
-                  height: auto !important;
-                  overflow: hidden !important;
-                }
-                [data-ntpc="YouTubeEmbed"] lite-youtube {
-                  position: relative !important;
-                  width: 100% !important;
-                  height: 100% !important;
-                  padding-bottom: 0 !important;
-                  background-size: cover !important;
-                }
-                [data-ntpc="YouTubeEmbed"] lite-youtube .lyt-playbtn {
-                  display: none !important;
-                }
-                [data-ntpc="YouTubeEmbed"] lite-youtube iframe {
-                  position: absolute !important;
-                  top: 0 !important;
-                  left: 0 !important;
-                  width: 100% !important;
-                  height: 100% !important;
-                }
-              `,
-            }}
-          />
-        )}
-
-        <YouTubeEmbed
-          videoid={VIDEO_HERO.videoId}
-          params={ytParams}
-          playlabel="Play NusaParadise Video"
-          style="background-color: transparent;"
-        />
-      </div>
+      {/* YouTube iframe */}
+      <iframe
+        src={embedUrl}
+        title="NusaParadise Video"
+        style={iframeStyle}
+        className={`transition-opacity duration-1000 ${isLoaded ? "opacity-100" : "opacity-0"}`}
+        allow="autoplay; encrypted-media"
+        allowFullScreen
+        playsInline
+        onLoad={() => setIsLoaded(true)}
+      />
 
       {/* Mobile letterbox bars */}
-      {isMobile && isPlaying && (
+      {isMobile && isLoaded && (
         <>
           <div className="absolute top-0 left-0 right-0 z-[5] bg-gradient-to-b from-black via-black/95 to-transparent pointer-events-none" />
           <div className="absolute bottom-0 left-0 right-0 z-[5] bg-gradient-to-t from-black via-black/95 to-transparent pointer-events-none" />
@@ -228,7 +146,7 @@ function YouTubeBackground() {
       )}
 
       {/* Mobile border glow */}
-      {isMobile && isPlaying && (
+      {isMobile && isLoaded && (
         <div className="absolute inset-0 z-[6] pointer-events-none">
           <div
             className="absolute left-0 top-0 bottom-0 w-[2px] animate-pulse"
@@ -240,31 +158,6 @@ function YouTubeBackground() {
           />
         </div>
       )}
-
-      {/* Play button — only if not yet activated */}
-      <AnimatePresence>
-        {!isPlaying && (
-          <motion.button
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            onClick={handlePlayClick}
-            className="absolute inset-0 z-[10] flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm cursor-pointer"
-          >
-            <motion.div
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-blue-500/30 to-blue-700/30 backdrop-blur-md border border-white/20 flex items-center justify-center mb-5 shadow-2xl shadow-blue-500/20"
-            >
-              <Play className="size-8 sm:size-10 text-white ml-1" fill="white" />
-            </motion.div>
-            <span className="text-sm font-semibold text-white/80 tracking-wide">
-              Tap untuk putar video
-            </span>
-          </motion.button>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
