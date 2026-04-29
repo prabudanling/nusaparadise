@@ -1,0 +1,119 @@
+"use client";
+
+import { useNavigation, type ModalId } from "@/stores/navigation";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+// Patron & Wisata
+import { ModalPresiden, ModalBakornas, ModalKementrian, ModalAsita, ModalSyurgaBiru, ModalSyurgaKetinggian, ModalSyurgaWaktu, ModalSyurgaEdukasi } from "./modals/ModalPatronWisata";
+// Investasi & Ekosistem
+import { ModalInvestInfra, ModalInvestHospitality, ModalInvestFnB, ModalDashboardROI, ModalGabungAnggota, ModalDompetDigital, ModalMarketplace } from "./modals/ModalInvestasiEkosistem";
+// Sertifikasi, Media, Kontak
+import { ModalChseHalal, ModalPerijinan, ModalBintang5, ModalLaporanTahunan, ModalEsgKarbon, ModalPusatMedia, ModalBantuan247, ModalKemitraan } from "./modals/ModalSertifikasiMediaKontak";
+// Destinasi Detail & Video Vision
+import { ModalDestinasiDetail } from "./modals/ModalDestinasiDetail";
+import { ModalVideoVision } from "./modals/ModalVideoVision";
+
+const MODAL_TITLES: Record<string, string> = {
+  presiden: "Patron Utama — Presiden Republik Indonesia",
+  bakornas: "BAKORNAS KKMNMP — Arsitek Kedaulatan",
+  kementrian: "Jaringan Kementerian & Dinas Pariwisata",
+  asita: "Aliansi Strategis ASITA Nusantara",
+  "syurga-biru": "Syurga Biru Nusantara",
+  "syurga-ketinggian": "Syurga Ketinggian & Tirta",
+  "syurga-waktu": "Syurga Waktu & Leluhur",
+  "syurga-edukasi": "Syurga Edukasi & Galeri",
+  "invest-infra": "Investasi Infrastruktur & Eco-Tourism",
+  "invest-hospitality": "Pendanaan Hospitality Berdaulat",
+  "invest-fnb": "Investasi F&B Khas Nusantara",
+  "dashboard-roi": "Dashboard ROI Investor",
+  "gabung-anggota": "Gabung Anggota Ekosistem KKMNMP",
+  "dompet-digital": "Dompet Digital JP3 Pay",
+  "marketplace-b2b": "Marketplace Rantai Pasok B2B",
+  "chse-halal": "Sertifikasi CHSE & Halal Tourism",
+  perijinan: "Perizinan Terpadu Ekosistem",
+  "bintang-5": "Standar Layanan Bintang 5 Desa",
+  "laporan-tahunan": "Laporan Indeks Kinerja Tahunan",
+  "esg-karbon": "Laporan ESG & Jejak Karbon",
+  "pusat-media": "Pusat Intelijen Media",
+  "bantuan-247": "Pusat Bantuan Wisatawan 24/7",
+  kemitraan: "Kemitraan & Kolaborasi Bisnis",
+  "destinasi-detail": "Detail Destinasi Wisata",
+  "gabung-ekosistem-cta": "Gabung Ekosistem NusaParadise",
+  "video-vision": "Video Vision — Tourism of Civilization",
+  "daftar-asosiasi": "Daftarkan Asosiasi Anda",
+  "semua-berita": "Semua Berita",
+  "laporan-lengkap": "Laporan Kinerja Lengkap 2025",
+  "laporan-esg": "Laporan ESG 2025",
+};
+
+function ModalContent({ id, onClose }: { id: ModalId; onClose: () => void }) {
+  // Patron
+  if (id === "presiden") return <ModalPresiden onClose={onClose} />;
+  if (id === "bakornas") return <ModalBakornas onClose={onClose} />;
+  if (id === "kementrian") return <ModalKementrian onClose={onClose} />;
+  if (id === "asita") return <ModalAsita onClose={onClose} />;
+  // Wisata
+  if (id === "syurga-biru") return <ModalSyurgaBiru onClose={onClose} />;
+  if (id === "syurga-ketinggian") return <ModalSyurgaKetinggian onClose={onClose} />;
+  if (id === "syurga-waktu") return <ModalSyurgaWaktu onClose={onClose} />;
+  if (id === "syurga-edukasi") return <ModalSyurgaEdukasi onClose={onClose} />;
+  // Investasi
+  if (id === "invest-infra") return <ModalInvestInfra onClose={onClose} />;
+  if (id === "invest-hospitality") return <ModalInvestHospitality onClose={onClose} />;
+  if (id === "invest-fnb") return <ModalInvestFnB onClose={onClose} />;
+  if (id === "dashboard-roi") return <ModalDashboardROI onClose={onClose} />;
+  // Ekosistem
+  if (id === "gabung-anggota") return <ModalGabungAnggota onClose={onClose} />;
+  if (id === "dompet-digital") return <ModalDompetDigital onClose={onClose} />;
+  if (id === "marketplace-b2b") return <ModalMarketplace onClose={onClose} />;
+  // Sertifikasi
+  if (id === "chse-halal") return <ModalChseHalal onClose={onClose} />;
+  if (id === "perijinan") return <ModalPerijinan onClose={onClose} />;
+  if (id === "bintang-5") return <ModalBintang5 onClose={onClose} />;
+  // Media
+  if (id === "laporan-tahunan") return <ModalLaporanTahunan onClose={onClose} />;
+  if (id === "esg-karbon") return <ModalEsgKarbon onClose={onClose} />;
+  if (id === "pusat-media") return <ModalPusatMedia onClose={onClose} />;
+  if (id === "semua-berita") return <ModalPusatMedia onClose={onClose} />;
+  if (id === "laporan-lengkap") return <ModalLaporanTahunan onClose={onClose} />;
+  if (id === "laporan-esg") return <ModalEsgKarbon onClose={onClose} />;
+  // Kontak
+  if (id === "bantuan-247") return <ModalBantuan247 onClose={onClose} />;
+  if (id === "kemitraan") return <ModalKemitraan onClose={onClose} />;
+  // Destinasi Detail
+  if (id === "destinasi-detail") return <ModalDestinasiDetail onClose={onClose} />;
+  // CTA Alias
+  if (id === "gabung-ekosistem-cta") return <ModalGabungAnggota onClose={onClose} />;
+  if (id === "daftar-asosiasi") return <ModalGabungAnggota onClose={onClose} />;
+  // Video Vision
+  if (id === "video-vision") return <ModalVideoVision onClose={onClose} />;
+
+  // Default fallback
+  return (
+    <div className="text-center py-8">
+      <p className="text-slate-500">Halaman sedang dalam pengembangan.</p>
+      <button onClick={onClose} className="mt-4 text-sm text-blue-600 hover:underline">Kembali</button>
+    </div>
+  );
+}
+
+export default function MasterModal() {
+  const { activeModal, closeModal } = useNavigation();
+  const isOpen = activeModal !== "null";
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) closeModal(); }}>
+      <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <DialogHeader className="sr-only">
+          <DialogTitle>{MODAL_TITLES[activeModal] || "Detail"}</DialogTitle>
+        </DialogHeader>
+        {isOpen && <ModalContent id={activeModal} onClose={closeModal} />}
+      </DialogContent>
+    </Dialog>
+  );
+}

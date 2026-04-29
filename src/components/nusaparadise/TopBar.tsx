@@ -1,0 +1,539 @@
+"use client";
+
+import { useEffect, useState, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Menu,
+  X,
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
+import type { AgregatSHU } from "@/types/nusaparadise";
+import { MENU_UTAMA } from "@/data/menu";
+import { cn } from "@/lib/utils";
+import { useNavigation, type ModalId } from "@/stores/navigation";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+
+// ============================================================
+// Format angka Rupiah
+// ============================================================
+function formatSHU(nominal: number): string {
+  const triliun = nominal / 1_000_000_000_000;
+  if (triliun >= 1) return `Rp ${triliun.toFixed(2)} T`;
+  const miliar = nominal / 1_000_000_000;
+  if (miliar >= 1) return `Rp ${miliar.toFixed(1)} M`;
+  const juta = nominal / 1_000_000;
+  return `Rp ${juta.toFixed(0)} Jt`;
+}
+
+// ============================================================
+// Penghitung SHU Real-time
+// ============================================================
+function PenghitungSHU({ isOverVideo }: { isOverVideo: boolean }) {
+  const [agregat, setAgregat] = useState<AgregatSHU>({
+    totalSHU: 2_847_500_000_000,
+    desaAktif: 6_016,
+    transaksiHariIni: 1_247,
+    pertumbuhanPersen: 23.7,
+  });
+
+  const animatedRef = useRef(agregat.totalSHU);
+  const [animatedSHU, setAnimatedSHU] = useState(agregat.totalSHU);
+
+  useEffect(() => {
+    let rafId: number;
+    let target = agregat.totalSHU;
+
+    const interval = setInterval(() => {
+      const increment = Math.floor(Math.random() * 35_000_000) + 15_000_000;
+      target += increment;
+      setAgregat((prev) => ({
+        ...prev,
+        totalSHU: target,
+        transaksiHariIni: prev.transaksiHariIni + Math.floor(Math.random() * 3) + 1,
+      }));
+    }, 3000);
+
+    const animate = () => {
+      setAgregat((current) => {
+        const diff = current.totalSHU - animatedRef.current;
+        if (Math.abs(diff) < 1_000_000) {
+          animatedRef.current = current.totalSHU;
+          setAnimatedSHU(current.totalSHU);
+        } else {
+          animatedRef.current += diff / 20;
+          setAnimatedSHU(Math.round(animatedRef.current));
+        }
+        return current;
+      });
+      rafId = requestAnimationFrame(animate);
+    };
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      clearInterval(interval);
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return (
+    <div className={cn(
+      "rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-5 border transition-colors duration-500",
+      isOverVideo
+        ? "bg-white/10 backdrop-blur-md border-white/15"
+        : "bg-blue-50/80 border-blue-100"
+    )}>
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5">
+          <div className="w-2 h-2 rounded-full bg-blue-500 counter-active" />
+          <span className={cn("text-[10px] sm:text-xs uppercase tracking-wider font-medium transition-colors duration-500", isOverVideo ? "text-white/60" : "text-slate-500")}>
+            Total SHU Desa
+          </span>
+        </div>
+        <span className={cn("font-mono text-sm sm:text-lg font-bold tabular-nums transition-colors duration-500", isOverVideo ? "text-white" : "text-blue-600")}>
+          {formatSHU(animatedSHU)}
+        </span>
+      </div>
+
+      <div className={cn("hidden sm:block w-px h-5 transition-colors duration-500", isOverVideo ? "bg-white/15" : "bg-blue-100")} />
+      <div className={cn("sm:hidden w-full h-px transition-colors duration-500", isOverVideo ? "bg-white/15" : "bg-blue-100")} />
+
+      <div className="flex items-center gap-4 sm:gap-5">
+        <div className="flex flex-col">
+          <span className={cn("text-[10px] uppercase tracking-wider transition-colors duration-500", isOverVideo ? "text-white/50" : "text-slate-500")}>Desa Aktif</span>
+          <span className={cn("font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-500", isOverVideo ? "text-white/90" : "text-slate-800")}>
+            {agregat.desaAktif.toLocaleString("id-ID")}
+          </span>
+        </div>
+        <div className="flex flex-col">
+          <span className={cn("text-[10px] uppercase tracking-wider transition-colors duration-500", isOverVideo ? "text-white/50" : "text-slate-500")}>Transaksi</span>
+          <span className={cn("font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-500", isOverVideo ? "text-white/90" : "text-slate-800")}>
+            {agregat.transaksiHariIni.toLocaleString("id-ID")}
+          </span>
+        </div>
+        <div className="flex flex-col">
+          <span className={cn("text-[10px] uppercase tracking-wider transition-colors duration-500", isOverVideo ? "text-white/50" : "text-slate-500")}>Pertumbuhan</span>
+          <span className="font-mono text-xs sm:text-sm font-semibold text-emerald-400 tabular-nums">
+            +{agregat.pertumbuhanPersen}%
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Desktop Mega Menu Item (hover-triggered)
+// ============================================================
+function MegaMenuItem({
+  menu,
+  isActive,
+  isOverVideo,
+  onHover,
+  onLeave,
+}: {
+  menu: typeof MENU_UTAMA[number];
+  isActive: boolean;
+  isOverVideo: boolean;
+  onHover: () => void;
+  onLeave: () => void;
+}) {
+  const Icon = menu.icon;
+  return (
+    <div
+      className="relative"
+      onMouseEnter={onHover}
+      onMouseLeave={onLeave}
+    >
+      <button
+        className={cn(
+          "flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200",
+          isActive
+            ? isOverVideo
+              ? "text-blue-300 bg-white/20"
+              : "text-blue-700 bg-blue-50"
+            : isOverVideo
+              ? "text-white/70 hover:text-white hover:bg-white/10"
+              : "text-slate-600 hover:text-blue-600 hover:bg-blue-50/50"
+        )}
+      >
+        <Icon className="size-3.5" />
+        <span>{menu.label}</span>
+        <ChevronDown
+          className={cn(
+            "size-3 transition-transform duration-200",
+            isActive && "rotate-180"
+          )}
+        />
+      </button>
+    </div>
+  );
+}
+
+// ============================================================
+// Desktop Mega Menu Panel (dropdown)
+// ============================================================
+function MegaMenuPanel({
+  menu,
+  onSubItemClick,
+}: {
+  menu: typeof MENU_UTAMA[number];
+  onSubItemClick: (id: string) => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.2 }}
+      className="absolute top-full left-0 right-0 z-50 pt-2"
+    >
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-200/50 overflow-hidden">
+        <div className="max-w-[1440px] mx-auto p-6 sm:p-8">
+          {/* Header */}
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center">
+              <menu.icon className="size-4 text-blue-600" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">{menu.label}</h3>
+              <p className="text-[11px] text-slate-500">{menu.description}</p>
+            </div>
+          </div>
+
+          {/* Sub-items Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {menu.subItems.map((sub) => {
+              const SubIcon = sub.icon;
+              return (
+                <button
+                  key={sub.id}
+                  onClick={() => onSubItemClick(sub.id)}
+                  className="group flex items-start gap-3 p-4 rounded-xl border border-slate-100 bg-white hover:bg-blue-50/50 hover:border-blue-200 transition-all duration-200 text-left"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-100 flex items-center justify-center shrink-0 group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-200">
+                    <SubIcon className="size-4 text-blue-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[13px] font-semibold text-slate-800 group-hover:text-blue-700 transition-colors truncate">
+                        {sub.label}
+                      </span>
+                      {sub.badge && (
+                        <span className="shrink-0 text-[9px] font-bold text-blue-600 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                          {sub.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">
+                      {sub.description}
+                    </p>
+                  </div>
+                  <ChevronRight className="size-3.5 text-slate-300 group-hover:text-blue-400 shrink-0 mt-2 transition-colors" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ============================================================
+// Mobile Drawer (Sheet + Accordion-style)
+// ============================================================
+function MobileDrawer({
+  open,
+  onOpenChange,
+  onNavigate,
+  onSubItemClick,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onNavigate: (menuId: string) => void;
+  onSubItemClick: (id: string) => void;
+}) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const handleSubItemClick = useCallback(
+    (subId: string) => {
+      onOpenChange(false);
+      onSubItemClick(subId);
+    },
+    [onOpenChange, onSubItemClick]
+  );
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-[85vw] max-w-md p-0 overflow-y-auto">
+        <SheetHeader className="p-5 pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center">
+              <span className="text-white font-bold text-[10px]">NP</span>
+            </div>
+            <div>
+              <SheetTitle className="text-sm font-bold text-slate-900">
+                NusaParadise<span className="text-blue-600">.id</span>
+              </SheetTitle>
+              <SheetDescription className="text-[10px]">
+                Portal Wisata Peradaban Terbesar
+              </SheetDescription>
+            </div>
+          </div>
+        </SheetHeader>
+
+        <div className="p-3">
+          {MENU_UTAMA.map((menu) => {
+            const Icon = menu.icon;
+            const isExpanded = expandedId === menu.id;
+
+            return (
+              <div key={menu.id} className="border-b border-slate-50 last:border-0">
+                <button
+                  onClick={() =>
+                    setExpandedId(isExpanded ? null : menu.id)
+                  }
+                  className="w-full flex items-center gap-3 px-3 py-3.5 text-left hover:bg-blue-50/50 rounded-xl transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+                    <Icon className="size-3.5 text-blue-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-[13px] font-semibold text-slate-800 block">
+                      {menu.label}
+                    </span>
+                    <span className="text-[10px] text-slate-400 line-clamp-1">
+                      {menu.description}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      "size-3.5 text-slate-400 shrink-0 transition-transform duration-200",
+                      isExpanded && "rotate-180"
+                    )}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pl-6 pr-2 pb-3 space-y-1.5">
+                        {menu.subItems.map((sub) => {
+                          const SubIcon = sub.icon;
+                          return (
+                            <button
+                              key={sub.id}
+                              onClick={() => handleSubItemClick(sub.id)}
+                              className="w-full flex items-center gap-2.5 p-2.5 rounded-lg hover:bg-blue-50 transition-colors text-left group"
+                            >
+                              <SubIcon className="size-3.5 text-slate-400 group-hover:text-blue-500 shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[12px] font-medium text-slate-700 group-hover:text-blue-600 truncate">
+                                    {sub.label}
+                                  </span>
+                                  {sub.badge && (
+                                    <span className="shrink-0 text-[8px] font-bold text-blue-600 bg-blue-50 px-1 py-0.5 rounded-full uppercase">
+                                      {sub.badge}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <ChevronRight className="size-3 text-slate-300 group-hover:text-blue-400 shrink-0" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// ============================================================
+// TopBar — Main Export
+// ============================================================
+export default function TopBar({ onNavigate }: { onNavigate?: (menuId: string) => void }) {
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isOverVideo, setIsOverVideo] = useState(true);
+  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
+
+  const handleHover = useCallback((id: string) => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    setActiveMenu(id);
+  }, []);
+
+  const handleLeave = useCallback(() => {
+    hoverTimeoutRef.current = setTimeout(() => {
+      setActiveMenu(null);
+    }, 150);
+  }, []);
+
+  const handleNavigate = useCallback(
+    (menuId: string) => {
+      onNavigate?.(menuId);
+      setActiveMenu(null);
+      setMobileOpen(false);
+    },
+    [onNavigate]
+  );
+
+  // Scroll-aware transparency: transparent over video, opaque when scrolled past
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsOverVideo(window.scrollY < 200);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Close mega-menu on click outside
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setActiveMenu(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const activeMenuData = MENU_UTAMA.find((m) => m.id === activeMenu);
+  const { openModal } = useNavigation();
+
+  const handleSubItemClickGlobal = useCallback((subId: string) => {
+    openModal(subId as ModalId);
+    setActiveMenu(null);
+    setMobileOpen(false);
+  }, [openModal]);
+
+  return (
+    <>
+      <header className="sticky top-0 z-50 w-full">
+        <div className={cn(
+          "absolute inset-0 transition-all duration-500",
+          isOverVideo
+            ? "bg-black/10 backdrop-blur-md border-b border-white/10"
+            : "bg-white/85 backdrop-blur-xl border-b border-slate-200/80"
+        )} />
+        <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-2.5 py-3">
+            {/* Row 1: Logo + Nav + Mobile Toggle */}
+            <div className="flex items-center justify-between gap-4">
+              {/* Logo */}
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                  <span className="text-white font-bold text-sm">NP</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className={cn(
+                    "text-sm sm:text-base font-bold tracking-tight transition-colors duration-500",
+                    isOverVideo ? "text-white" : "text-slate-900"
+                  )}>
+                    NusaParadise<span className={cn("transition-colors duration-500", isOverVideo ? "text-blue-300" : "text-blue-600")}>.id</span>
+                  </span>
+                  <span className={cn(
+                    "text-[10px] hidden sm:block leading-tight transition-colors duration-500",
+                    isOverVideo ? "text-white/60" : "text-slate-500"
+                  )}>
+                    Portal Wisata Peradaban Terbesar di Dunia
+                  </span>
+                </div>
+              </div>
+
+              {/* Desktop Navigation */}
+              <nav
+                ref={navRef}
+                className="hidden lg:flex items-center gap-1 flex-1 justify-center"
+                onMouseLeave={handleLeave}
+              >
+                {MENU_UTAMA.map((menu) => (
+                  <MegaMenuItem
+                    key={menu.id}
+                    menu={menu}
+                    isActive={activeMenu === menu.id}
+                    isOverVideo={isOverVideo}
+                    onHover={() => handleHover(menu.id)}
+                    onLeave={handleLeave}
+                  />
+                ))}
+              </nav>
+
+              {/* CTA + Mobile Toggle */}
+              <div className="flex items-center gap-2 shrink-0">
+                <button onClick={() => openModal("gabung-ekosistem-cta")} className={cn(
+                  "hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors shadow-sm",
+                  isOverVideo
+                    ? "bg-white/20 text-white border border-white/20 hover:bg-white/30 backdrop-blur-md"
+                    : "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-500/20"
+                )}>
+                  <span>Gabung Ekosistem</span>
+                </button>
+                <button
+                  onClick={() => setMobileOpen(true)}
+                  className={cn(
+                    "lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                    isOverVideo
+                      ? "border border-white/20 bg-white/10 text-white hover:bg-white/20 backdrop-blur-md"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  )}
+                >
+                  <Menu className="size-4" />
+                  <span className="text-xs font-medium">Menu</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Row 2: SHU Counter */}
+            <PenghitungSHU isOverVideo={isOverVideo} />
+          </div>
+        </div>
+
+        {/* Mega Menu Dropdown Panel */}
+        <AnimatePresence>
+          {activeMenuData && (
+            <div
+              className="absolute top-full left-0 right-0 z-50"
+              onMouseEnter={() => handleHover(activeMenuData.id)}
+              onMouseLeave={handleLeave}
+            >
+              <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <MegaMenuPanel menu={activeMenuData} onSubItemClick={handleSubItemClickGlobal} />
+              </div>
+            </div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* Mobile Drawer */}
+      <MobileDrawer
+        open={mobileOpen}
+        onOpenChange={setMobileOpen}
+        onNavigate={handleNavigate}
+        onSubItemClick={handleSubItemClickGlobal}
+      />
+    </>
+  );
+}
