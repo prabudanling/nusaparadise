@@ -352,7 +352,48 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 8. PIMPINAN — STRUKTUR ORGANISASI MESITA
+  // 8. AKADEMI PERADABAN
+  // ----------------------------------------------------------
+  {
+    id: "akademi-peradaban",
+    label: "Akademi Peradaban",
+    description: "Pusat unggulan SDM pariwisata dunia — sertifikasi global, pelatihan scale-up, upgrade skill, dan program inovatif dari 6 negara",
+    icon: GraduationCap,
+    accentColor: "violet",
+    subItems: [
+      {
+        id: "akademi-sertifikasi",
+        label: "Sertifikasi & Akreditasi Global",
+        description: "Badan akreditasi pariwisata pertama di Indonesia — menggabungkan standar Forbes Travel Guide, Green Globe 21, Blue Flag, dan ISO 9001",
+        icon: Award,
+        badge: "Global Standard",
+      },
+      {
+        id: "akademi-scaleup",
+        label: "Pelatihan & Training Scale-Up",
+        description: "Program akselerasi bertingkat terinspirasi Y Combinator & Techstars — dari bootcamp UMKM hingga unicorn pathway",
+        icon: Rocket,
+        badge: "3 Tier",
+      },
+      {
+        id: "akademi-skill",
+        label: "Upgrade Skill Karyawan",
+        description: "SkillsFuture Indonesia — kredit Rp 5 juta/tahun per karyawan untuk upgrade kompetensi melalui 500+ kursus bersertifikat",
+        icon: BrainCircuit,
+        badge: "SkillsFuture",
+      },
+      {
+        id: "akademi-perusahaan",
+        label: "Upgrade Perusahaan Internasional",
+        description: "Program transformasi perusahaan — benchmark Swiss Hospitality, Japanese Omotenashi, dan UAE Luxury Service",
+        icon: Globe,
+        badge: "International",
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // 9. PIMPINAN — STRUKTUR ORGANISASI MESITA
   // ----------------------------------------------------------
   {
     id: "pimpinan",
@@ -393,7 +434,7 @@ export const MENU_UTAMA: MenuUtama[] = [
   },
 
   // ----------------------------------------------------------
-  // 9. MARKAS KOMANDO (KONTAK)
+  // 10. MARKAS KOMANDO (KONTAK)
   // ----------------------------------------------------------
   {
     id: "kontak",

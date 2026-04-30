@@ -57,6 +57,11 @@ const MODAL_TITLES: Record<string, string> = {
   "kenapa-metaverse": "Metaverse Business Center — MESITA",
   "kenapa-nft": "NFT Membership — MESITA",
   "kenapa-carbon": "Carbon Credit Revenue — MESITA",
+  // Akademi Peradaban
+  "akademi-sertifikasi": "Sertifikasi & Akreditasi Global — Akademi Peradaban",
+  "akademi-scaleup": "Pelatihan & Training Scale-Up — Akademi Peradaban",
+  "akademi-skill": "Upgrade Skill Karyawan — Akademi Peradaban",
+  "akademi-perusahaan": "Upgrade Perusahaan Internasional — Akademi Peradaban",
   // Pimpinan
   "dpp-mesita": "DPP MESITA — Dewan Pimpinan Pusat",
   "dpw-mesita": "DPW MESITA — Dewan Pimpinan Wilayah",
@@ -115,6 +120,11 @@ function ModalContent({ id, onClose }: { id: ModalId; onClose: () => void }) {
   if (id === "kenapa-metaverse") return <ModalSyurgaBiru onClose={onClose} />;
   if (id === "kenapa-nft") return <ModalInvestFnB onClose={onClose} />;
   if (id === "kenapa-carbon") return <ModalEsgKarbon onClose={onClose} />;
+  // Akademi Peradaban — alias ke modal yang sesuai
+  if (id === "akademi-sertifikasi") return <ModalChseHalal onClose={onClose} />;
+  if (id === "akademi-scaleup") return <ModalGabungAnggota onClose={onClose} />;
+  if (id === "akademi-skill") return <ModalDashboardROI onClose={onClose} />;
+  if (id === "akademi-perusahaan") return <ModalInvestInfra onClose={onClose} />;
   // Video Vision
   if (id === "video-vision") return <ModalVideoVision onClose={onClose} />;
   // Pimpinan

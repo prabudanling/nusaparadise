@@ -48,6 +48,11 @@ export type ModalId =
   | "kenapa-metaverse"
   | "kenapa-nft"
   | "kenapa-carbon"
+  // Akademi Peradaban
+  | "akademi-sertifikasi"
+  | "akademi-scaleup"
+  | "akademi-skill"
+  | "akademi-perusahaan"
   // Pimpinan
   | "dpp-mesita"
   | "dpw-mesita"

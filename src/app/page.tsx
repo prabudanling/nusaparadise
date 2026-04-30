@@ -6,6 +6,7 @@ import HeroPeradaban from "@/components/nusaparadise/HeroPeradaban";
 import SectionSHU from "@/components/nusaparadise/sections/SectionSHU";
 import SectionNusaGo from "@/components/nusaparadise/sections/SectionNusaGo";
 import SectionKenapaMESITA from "@/components/nusaparadise/sections/SectionKenapaMESITA";
+import SectionAkademi from "@/components/nusaparadise/sections/SectionAkademi";
 import SectionWisata from "@/components/nusaparadise/sections/SectionWisata";
 import SectionInvestasi from "@/components/nusaparadise/sections/SectionInvestasi";
 import SectionEkosistem from "@/components/nusaparadise/sections/SectionEkosistem";
@@ -55,7 +56,8 @@ function Footer() {
                 { label: "Eksplorasi Wisata Syurga", id: "wisata" },
                 { label: "NusaGo Platform", id: "nusago" },
                 { label: "Mengapa Bergabung MESITA", id: "kenapa-mesita" },
-                { label: "Kampung Modal", id: "investasi" },
+                { label: "Akademi Peradaban", id: "akademi-peradaban" },
+                { label: "Gerbang Modal Nusantara", id: "investasi" },
                 { label: "Ekosistem Pariwisata", id: "ekosistem-pariwisata" },
                 { label: "Standar & Sertifikasi", id: "sertifikasi" },
                 { label: "Indeks & Media", id: "media" },
@@ -164,6 +166,7 @@ export default function Home() {
         <HeroPeradaban />
         <SectionNusaGo />
         <SectionKenapaMESITA />
+        <SectionAkademi />
         <SectionWisata />
         <SectionInvestasi />
         <SectionEkosistem />
